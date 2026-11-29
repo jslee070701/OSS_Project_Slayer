@@ -153,6 +153,7 @@ add_executable(
     src/monsters/monster.cpp
     src/monsters/combat.cpp
     src/items/passive_items.cpp
+    src/data/leaderboard.cpp
 )
 
 target_include_directories(

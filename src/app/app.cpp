@@ -86,7 +86,7 @@ static void HandleBossDefeat(App& app, const MonsterHitResult& hitResult)
         {
             // 리더보드에 게임 클리어 결과 등록
             RegisterLeaderboardResult(app);
-            
+
             app.backToMain = false;
             app.currentScreen = APP_SCREEN_RESULT;
         }
@@ -707,9 +707,7 @@ void DrawApp(App& app)
         case APP_SCREEN_LEADERBOARD:
             DrawLeaderboardScreen(
                 &app.backToMain,
-                app.playerName,
-                TextFormat("Stage %d", app.progress.currentStage),
-                app.defeatedCount
+                app.leaderboard
             );
             break;
 
