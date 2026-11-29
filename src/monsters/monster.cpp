@@ -233,7 +233,7 @@ void DrawBossHpBar(const Boss* boss, int screenWidth) {
     int barWidth = 460;
     int barHeight = 22;
     int barX = (screenWidth - barWidth) / 2;
-    int barY = 55; // 상단 HUD 아래 여백
+    int barY = 95; // 상단 HUD 아래 여백
 
     float ratio = (boss->maxHp > 0.0f) ? (boss->hp / boss->maxHp) : 0.0f;
     if (ratio < 0.0f) ratio = 0.0f;
