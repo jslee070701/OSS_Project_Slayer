@@ -29,6 +29,100 @@ static int CountActiveMonsters(const Monster monsters[])
     return count;
 }
 
+// 레벨업 후 스테이지 진행 및 보상 처리
+static void HandleLevelUp(App& app)
+{
+    // 일반 스테이지에서만 레벨업으로 다음 스테이지 진행
+    if (!IsBossStage(app.progress.currentStage))
+    {
+        AdvanceStage(app.progress);
+    }
+
+    // 레벨업 보상 지급
+    passive_items::LevelUpReward reward =
+        passive_items::OnLevelUp(
+            app.inventory,
+            app.player.hp,
+            app.player.level
+        );
+
+    // 보상 획득 문구 설정
+    passive_items::ShowRewardMessage(
+        app.rewardMessage,
+        reward
+    );
+}
+
+// 보스 처치 후 스테이지 진행
+static void HandleBossDefeat(App& app, const MonsterHitResult& hitResult)
+{
+    if (!hitResult.isBoss)
+        return;
+
+    // 중간고사 보스 처치
+    if (
+        hitResult.bossType == BOSS_MIDTERM &&
+        app.progress.currentStage == 6
+    )
+    {
+        if (AdvanceStage(app.progress))
+        {
+            app.bossSpawned = false;
+            app.spawnTimer = 0.0f;
+        }
+    }
+    // 기말고사 보스 처치
+    else if (
+        hitResult.bossType == BOSS_FINAL &&
+        app.progress.currentStage == 12
+    )
+    {
+        SetGameClear(app.progress);
+
+        if (app.progress.gameState == GameState::GAME_CLEAR)
+        {
+            app.backToMain = false;
+            app.currentScreen = APP_SCREEN_RESULT;
+        }
+    }
+}
+
+// 몬스터 처치 결과 처리
+static void HandleDefeatedTarget(
+    App& app,
+    const MonsterHitResult& hitResult
+)
+{
+    if (!hitResult.killed)
+        return;
+
+    // 처치 수 증가
+    app.defeatedCount++;
+
+    // 경험치 계산
+    float gainedExp = passive_items::CalculateExperience(
+        static_cast<float>(hitResult.expReward),
+        app.inventory
+    );
+
+    int expAmount = static_cast<int>(gainedExp + 0.5f);
+
+    // 경험치 획득 및 레벨업
+    if (GainExperience(app.player, expAmount))
+    {
+        HandleLevelUp(app);
+    }
+
+    // 적 사망 위치에 학식 드롭 시도
+    passive_items::OnEnemyDefeated(
+        app.meals,
+        hitResult.position
+    );
+
+    // 보스 처치에 따른 스테이지 처리
+    HandleBossDefeat(app, hitResult);
+}
+
 // 게임 시작 시 상태 초기화
 static void ResetGame(App& app)
 {
@@ -206,86 +300,93 @@ static void UpdateProjectiles(App& app, float deltaTime)
 
             if (hitResult.killed)
             {
-                app.defeatedCount++;
+                HandleDefeatedTarget(app, hitResult);
 
-                // 처치 대상에 따른 경험치 계산
-                float gainedExp = passive_items::CalculateExperience(
-                    static_cast<float>(hitResult.expReward),
-                    app.inventory
-                );
-
-                int expAmount = static_cast<int>(gainedExp + 0.5f);
-
-                // 경험치 획득 및 레벨업 처리
-                if (GainExperience(app.player, expAmount))
-                {
-                    // 일반 스테이지에서 일반 몬스터를 처치하여
-                    // 레벨업한 경우에만 다음 스테이지로 진행
-                    if (
-                        !hitResult.isBoss &&
-                        !IsBossStage(app.progress.currentStage)
-                    )
-                    {
-                        AdvanceStage(app.progress);
-                    }
-
-                    // 레벨업 보상 지급
-                    passive_items::LevelUpReward reward =
-                        passive_items::OnLevelUp(
-                            app.inventory,
-                            app.player.hp,
-                            app.player.level
-                        );
-
-                    // 보상 획득 문구 설정
-                    passive_items::ShowRewardMessage(
-                        app.rewardMessage,
-                        reward
-                    );
-                }
-
-                // 적 사망 위치에 학식 드롭 시도
-                passive_items::OnEnemyDefeated(
-                    app.meals,
-                    hitResult.position
-                );
-
-                // 보스 사망에 따른 스테이지 진행
-                if (hitResult.isBoss)
-                {
-                    // 중간고사 보스 처치
-                    if (
-                        hitResult.bossType == BOSS_MIDTERM &&
-                        app.progress.currentStage == 6
-                    )
-                    {
-                        if (AdvanceStage(app.progress))
-                        {
-                            app.bossSpawned = false;
-                            app.spawnTimer = 0.0f;
-                        }
-                    }
-                    // 기말고사 보스 처치
-                    else if (
-                        hitResult.bossType == BOSS_FINAL &&
-                        app.progress.currentStage == 12
-                    )
-                    {
-                        SetGameClear(app.progress);
-
-                        if (app.progress.gameState == GameState::GAME_CLEAR)
-                        {
-                            app.backToMain = false;
-                            app.currentScreen = APP_SCREEN_RESULT;
-
-                            return;
-                        }
-                    }
-                }
+                // GAME CLEAR가 발생하면 투사체 업데이트 종료
+                if (app.currentScreen != APP_SCREEN_GAME)
+                    return;
             }
         }
     }
 }
+
+// 디버그: 플레이어 레벨업
+#ifdef _DEBUG
+
+static void DebugLevelUp(App& app)
+{
+    int requiredExp =
+        app.player.requiredExperience - app.player.experience;
+
+    if (requiredExp <= 0)
+        return;
+
+    // 다음 레벨에 필요한 경험치를 획득
+    if (GainExperience(app.player, requiredExp))
+    {
+        HandleLevelUp(app);
+    }
+}
+
+// 디버그: 모든 활성 몬스터 및 보스 처치
+static void DebugKillAllMonsters(App& app)
+{
+    // 일반 몬스터 처치
+    for (int i = 0; i < MAX_MONSTERS; ++i)
+    {
+        if (!app.monsters[i].active)
+            continue;
+
+        MonsterHitResult result = DamageMonster(
+            &app.monsters[i],
+            app.monsters[i].hp
+        );
+
+        HandleDefeatedTarget(app, result);
+
+        // 최종 보스 처치로 게임이 종료되면 중단
+        if (app.currentScreen != APP_SCREEN_GAME)
+            break;
+    }
+
+    // 결과 화면으로 이동하지 않은 경우 보스도 처치
+    if (
+        app.currentScreen == APP_SCREEN_GAME &&
+        app.boss.active
+    )
+    {
+        MonsterHitResult result = DamageBoss(
+            &app.boss,
+            app.boss.hp
+        );
+
+        HandleDefeatedTarget(app, result);
+    }
+
+    // 남아 있는 투사체 제거
+    for (int i = 0; i < MAX_PROJECTILES; ++i)
+    {
+        app.projectiles[i].active = false;
+    }
+}
+
+// 디버그 키 입력
+static void UpdateDebugControls(App& app)
+{
+    // F1: 플레이어 레벨업
+    if (IsKeyPressed(KEY_F1))
+    {
+        DebugLevelUp(app);
+    }
+
+    // F2: 모든 몬스터 처치
+    if (IsKeyPressed(KEY_F2))
+    {
+        DebugKillAllMonsters(app);
+    }
+}
+
+#endif
 
 // 게임 진행 업데이트
 static void UpdateGame(App& app, float deltaTime)
@@ -380,6 +481,15 @@ static void UpdateGame(App& app, float deltaTime)
 
         return;
     }
+
+    // Debug 빌드에서만 디버그 키 사용
+#ifdef _DEBUG
+    UpdateDebugControls(app);
+
+    // 디버그 키로 GAME CLEAR가 발생한 경우
+    if (app.currentScreen != APP_SCREEN_GAME)
+        return;
+#endif
 
     // 펜 자동 공격
     SpawnProjectile(app, deltaTime);
