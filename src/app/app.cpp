@@ -160,6 +160,28 @@ static void ResetGame(App& app)
     InitMonsters(app.monsters);
 }
 
+// 게임 결과를 리더보드에 등록
+static void RegisterLeaderboardResult(App& app)
+{
+    // 이미 저장된 결과라면 중복 등록 방지
+    if (app.isResultSaved)
+    {
+        return;
+    }
+
+    AddLeaderboardRecord(
+        app.leaderboard,
+        app.playerName,
+        app.progress.currentStage,
+        app.defeatedCount
+    );
+
+    // 리더보드 파일에 저장
+    SaveLeaderboard(app.leaderboard);
+
+    app.isResultSaved = true;
+}
+
 // App 초기화
 void InitApp(App& app, int screenWidth, int screenHeight)
 {
