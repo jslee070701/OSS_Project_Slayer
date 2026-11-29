@@ -7,6 +7,9 @@
 
 #include <cmath>
 
+// 리더보드 결과 등록 함수 선언
+static void RegisterLeaderboardResult(App& app);
+
 // 펜 자동 공격 설정
 static constexpr float PEN_ATTACK_INTERVAL = 1.0f;
 static constexpr float PEN_BASE_DAMAGE = 50.0f;
@@ -81,6 +84,9 @@ static void HandleBossDefeat(App& app, const MonsterHitResult& hitResult)
 
         if (app.progress.gameState == GameState::GAME_CLEAR)
         {
+            // 리더보드에 게임 클리어 결과 등록
+            RegisterLeaderboardResult(app);
+
             app.backToMain = false;
             app.currentScreen = APP_SCREEN_RESULT;
         }
@@ -134,9 +140,11 @@ static void ResetGame(App& app)
     // Core 모듈의 게임 진행 상태 초기화
     app.progress = GameProgress{};
 
-    app.defeatedCount = 0;
-    app.spawnTimer = 0.0f;
-    app.attackTimer = 0.0f;
+   app.defeatedCount = 0;
+   app.isResultSaved = false;
+   
+   app.spawnTimer = 0.0f;
+   app.attackTimer = 0.0f;
 
     // 보스 관련 상태 초기화
     app.boss = Boss{};
@@ -158,6 +166,28 @@ static void ResetGame(App& app)
     InitMonsters(app.monsters);
 }
 
+// 게임 결과를 리더보드에 등록
+static void RegisterLeaderboardResult(App& app)
+{
+    // 이미 저장된 결과라면 중복 등록 방지
+    if (app.isResultSaved)
+    {
+        return;
+    }
+
+    AddLeaderboardRecord(
+        app.leaderboard,
+        app.playerName,
+        app.progress.currentStage,
+        app.defeatedCount
+    );
+
+    // 리더보드 파일에 저장
+    SaveLeaderboard(app.leaderboard);
+
+    app.isResultSaved = true;
+}
+
 // App 초기화
 void InitApp(App& app, int screenWidth, int screenHeight)
 {
@@ -172,6 +202,10 @@ void InitApp(App& app, int screenWidth, int screenHeight)
     app.backToMain = false;
 
     ResetGame(app);
+
+    // 기존 리더보드 기록 불러오기
+    InitLeaderboard(app.leaderboard);
+    LoadLeaderboard(app.leaderboard);
 }
 
 // 메인 메뉴 선택 처리
@@ -476,6 +510,10 @@ static void UpdateGame(App& app, float deltaTime)
     if (!app.player.isAlive)
     {
         SetGameOver(app.progress);
+
+        // 리더보드에 게임 결과 등록
+        RegisterLeaderboardResult(app);
+
         app.backToMain = false;
         app.currentScreen = APP_SCREEN_RESULT;
 
@@ -669,9 +707,7 @@ void DrawApp(App& app)
         case APP_SCREEN_LEADERBOARD:
             DrawLeaderboardScreen(
                 &app.backToMain,
-                app.playerName,
-                TextFormat("Stage %d", app.progress.currentStage),
-                app.defeatedCount
+                app.leaderboard
             );
             break;
 

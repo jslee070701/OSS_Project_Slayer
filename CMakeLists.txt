@@ -150,9 +150,11 @@ add_executable(
     src/app/app.cpp
     src/screens/ui_screen.cpp
     src/player/player.cpp
+    src/core/core.cpp
     src/monsters/monster.cpp
     src/monsters/combat.cpp
     src/items/passive_items.cpp
+    src/data/leaderboard.cpp
 )
 
 target_include_directories(
