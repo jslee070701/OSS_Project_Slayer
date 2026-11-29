@@ -7,6 +7,9 @@
 
 #include <cmath>
 
+// 리더보드 결과 등록 함수 선언
+static void RegisterLeaderboardResult(App& app);
+
 // 펜 자동 공격 설정
 static constexpr float PEN_ATTACK_INTERVAL = 1.0f;
 static constexpr float PEN_BASE_DAMAGE = 50.0f;
@@ -504,6 +507,10 @@ static void UpdateGame(App& app, float deltaTime)
     if (!app.player.isAlive)
     {
         SetGameOver(app.progress);
+
+        // 리더보드에 게임 결과 등록
+        RegisterLeaderboardResult(app);
+
         app.backToMain = false;
         app.currentScreen = APP_SCREEN_RESULT;
 
