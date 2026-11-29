@@ -84,6 +84,9 @@ static void HandleBossDefeat(App& app, const MonsterHitResult& hitResult)
 
         if (app.progress.gameState == GameState::GAME_CLEAR)
         {
+            // 리더보드에 게임 클리어 결과 등록
+            RegisterLeaderboardResult(app);
+            
             app.backToMain = false;
             app.currentScreen = APP_SCREEN_RESULT;
         }
