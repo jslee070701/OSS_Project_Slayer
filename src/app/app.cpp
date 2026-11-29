@@ -7,6 +7,12 @@
 
 #include <cmath>
 
+// 펜 자동 공격 설정
+static constexpr float PEN_ATTACK_INTERVAL = 1.0f;
+static constexpr float PEN_BASE_DAMAGE = 50.0f;
+static constexpr float PEN_PROJECTILE_SPEED = 450.0f;
+static constexpr float PEN_PROJECTILE_RADIUS = 6.0f;
+
 // 활성화된 일반 몬스터 수 계산
 static int CountActiveMonsters(const Monster monsters[])
 {
@@ -96,38 +102,62 @@ static void UpdateMainMenu(App& app)
     }
 }
 
-// 투사체 생성
-// 현재는 기존 마우스 공격을 유지하고,
-// 다음 단계에서 펜 자동 공격으로 변경한다.
-static void SpawnProjectile(App& app)
+// 펜 자동 투사체 생성
+static void SpawnProjectile(App& app, float deltaTime)
 {
-    if (!IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+    // 자동 공격 시간 누적
+    app.attackTimer += deltaTime;
+
+    // 공격 간격이 지나지 않았다면 대기
+    if (app.attackTimer < PEN_ATTACK_INTERVAL)
         return;
 
-    Vector2 mousePosition = GetMousePosition();
+    // 이번 공격 주기 초기화
+    app.attackTimer = 0.0f;
 
-    float dx = mousePosition.x - app.player.position.x;
-    float dy = mousePosition.y - app.player.position.y;
+    // 가장 가까운 몬스터 또는 보스 위치 탐색
+    Vector2 targetPosition{ 0.0f, 0.0f };
+
+    bool hasTarget = FindNearestMonsterPosition(
+        app.monsters,
+        &app.boss,
+        app.player.position,
+        &targetPosition
+    );
+
+    // 공격 대상이 없으면 발사하지 않음
+    if (!hasTarget)
+        return;
+
+    // 플레이어에서 대상까지의 방향 계산
+    float dx = targetPosition.x - app.player.position.x;
+    float dy = targetPosition.y - app.player.position.y;
+
     float distance = std::sqrt(dx * dx + dy * dy);
 
-    if (distance <= 0.0f)
+    if (distance <= 0.001f)
         return;
 
+    // 사용 가능한 투사체 슬롯 탐색
     for (int i = 0; i < MAX_PROJECTILES; ++i)
     {
         if (!app.projectiles[i].active)
         {
+            // 형광펜 효과를 포함한 최종 공격력 계산
             float damage = passive_items::CalculateDamage(
-                20.0f,
+                PEN_BASE_DAMAGE,
                 app.inventory
             );
 
+            // 투사체 생성
             app.projectiles[i].position = app.player.position;
+
             app.projectiles[i].velocity = {
-                (dx / distance) * 450.0f,
-                (dy / distance) * 450.0f
+                (dx / distance) * PEN_PROJECTILE_SPEED,
+                (dy / distance) * PEN_PROJECTILE_SPEED
             };
-            app.projectiles[i].radius = 6.0f;
+
+            app.projectiles[i].radius = PEN_PROJECTILE_RADIUS;
             app.projectiles[i].damage = damage;
             app.projectiles[i].active = true;
 
@@ -139,8 +169,6 @@ static void SpawnProjectile(App& app)
 // 투사체 업데이트 및 몬스터 공격
 static void UpdateProjectiles(App& app, float deltaTime)
 {
-    (void)deltaTime;
-
     for (int i = 0; i < MAX_PROJECTILES; ++i)
     {
         AppProjectile& projectile = app.projectiles[i];
@@ -353,8 +381,8 @@ static void UpdateGame(App& app, float deltaTime)
         return;
     }
 
-    // 기존 마우스 투사체 공격
-    SpawnProjectile(app);
+    // 펜 자동 공격
+    SpawnProjectile(app, deltaTime);
 
     // 투사체 이동 및 공격
     UpdateProjectiles(app, deltaTime);
