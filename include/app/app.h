@@ -7,6 +7,7 @@
 #include "core/core.h"
 #include "monsters/monster.h"
 #include "items/passive_items.h"
+#include "data/leaderboard.h"
 
 #define MAX_PROJECTILES 20
 
@@ -50,6 +51,9 @@ struct App
     // 게임 진행 데이터
     GameProgress progress;
     int defeatedCount;
+    
+    Leaderboard leaderboard;
+    bool isResultSaved;
 
     // 일반 몬스터
     Monster monsters[MAX_MONSTERS];
