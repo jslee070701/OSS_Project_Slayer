@@ -1,3 +1,4 @@
+
 #ifndef APP_H
 #define APP_H
 
@@ -50,8 +51,12 @@ struct App
     GameProgress progress;
     int defeatedCount;
 
-    // 몬스터
+    // 일반 몬스터
     Monster monsters[MAX_MONSTERS];
+
+    // 보스 몬스터
+    Boss boss;
+    bool bossSpawned;
 
     // 투사체
     AppProjectile projectiles[MAX_PROJECTILES];
@@ -66,6 +71,9 @@ struct App
 
     // 몬스터 생성 시간
     float spawnTimer;
+
+    // 펜 자동 공격 시간
+    float attackTimer;
 };
 
 // App 초기화

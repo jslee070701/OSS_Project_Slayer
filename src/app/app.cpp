@@ -7,6 +7,22 @@
 
 #include <cmath>
 
+// 활성화된 일반 몬스터 수 계산
+static int CountActiveMonsters(const Monster monsters[])
+{
+    int count = 0;
+
+    for (int i = 0; i < MAX_MONSTERS; ++i)
+    {
+        if (monsters[i].active)
+        {
+            count++;
+        }
+    }
+
+    return count;
+}
+
 // 게임 시작 시 상태 초기화
 static void ResetGame(App& app)
 {
@@ -20,17 +36,25 @@ static void ResetGame(App& app)
 
     app.defeatedCount = 0;
     app.spawnTimer = 0.0f;
+    app.attackTimer = 0.0f;
+
+    // 보스 관련 상태 초기화
+    app.boss = Boss{};
+    InitBoss(&app.boss);
+    app.bossSpawned = false;
 
     // 패시브 아이템 관련 데이터 초기화
     app.inventory = passive_items::Inventory{};
     app.meals = passive_items::MealDropSystem{};
     app.rewardMessage = passive_items::RewardMessage{};
 
+    // 투사체 초기화
     for (int i = 0; i < MAX_PROJECTILES; ++i)
     {
         app.projectiles[i] = AppProjectile{};
     }
 
+    // 일반 몬스터 초기화
     InitMonsters(app.monsters);
 }
 
@@ -73,6 +97,8 @@ static void UpdateMainMenu(App& app)
 }
 
 // 투사체 생성
+// 현재는 기존 마우스 공격을 유지하고,
+// 다음 단계에서 펜 자동 공격으로 변경한다.
 static void SpawnProjectile(App& app)
 {
     if (!IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
@@ -113,6 +139,8 @@ static void SpawnProjectile(App& app)
 // 투사체 업데이트 및 몬스터 공격
 static void UpdateProjectiles(App& app, float deltaTime)
 {
+    (void)deltaTime;
+
     for (int i = 0; i < MAX_PROJECTILES; ++i)
     {
         AppProjectile& projectile = app.projectiles[i];
@@ -135,8 +163,10 @@ static void UpdateProjectiles(App& app, float deltaTime)
             continue;
         }
 
+        // 일반 몬스터 및 보스 충돌 처리
         MonsterHitResult hitResult = ResolveProjectileMonsterCombat(
             app.monsters,
+            &app.boss,
             projectile.position,
             projectile.radius,
             projectile.damage
@@ -150,6 +180,7 @@ static void UpdateProjectiles(App& app, float deltaTime)
             {
                 app.defeatedCount++;
 
+                // 처치 대상에 따른 경험치 계산
                 float gainedExp = passive_items::CalculateExperience(
                     static_cast<float>(hitResult.expReward),
                     app.inventory
@@ -157,11 +188,18 @@ static void UpdateProjectiles(App& app, float deltaTime)
 
                 int expAmount = static_cast<int>(gainedExp + 0.5f);
 
-                // Player 모듈을 통한 경험치 획득 및 레벨업 처리
+                // 경험치 획득 및 레벨업 처리
                 if (GainExperience(app.player, expAmount))
                 {
-                    // 레벨업에 성공하면 Core 모듈의 스테이지 진행
-                    AdvanceStage(app.progress);
+                    // 일반 스테이지에서 일반 몬스터를 처치하여
+                    // 레벨업한 경우에만 다음 스테이지로 진행
+                    if (
+                        !hitResult.isBoss &&
+                        !IsBossStage(app.progress.currentStage)
+                    )
+                    {
+                        AdvanceStage(app.progress);
+                    }
 
                     // 레벨업 보상 지급
                     passive_items::LevelUpReward reward =
@@ -178,11 +216,44 @@ static void UpdateProjectiles(App& app, float deltaTime)
                     );
                 }
 
-                // 몬스터 사망 위치에 학식 드롭 시도
+                // 적 사망 위치에 학식 드롭 시도
                 passive_items::OnEnemyDefeated(
                     app.meals,
                     hitResult.position
                 );
+
+                // 보스 사망에 따른 스테이지 진행
+                if (hitResult.isBoss)
+                {
+                    // 중간고사 보스 처치
+                    if (
+                        hitResult.bossType == BOSS_MIDTERM &&
+                        app.progress.currentStage == 6
+                    )
+                    {
+                        if (AdvanceStage(app.progress))
+                        {
+                            app.bossSpawned = false;
+                            app.spawnTimer = 0.0f;
+                        }
+                    }
+                    // 기말고사 보스 처치
+                    else if (
+                        hitResult.bossType == BOSS_FINAL &&
+                        app.progress.currentStage == 12
+                    )
+                    {
+                        SetGameClear(app.progress);
+
+                        if (app.progress.gameState == GameState::GAME_CLEAR)
+                        {
+                            app.backToMain = false;
+                            app.currentScreen = APP_SCREEN_RESULT;
+
+                            return;
+                        }
+                    }
+                }
             }
         }
     }
@@ -197,45 +268,79 @@ static void UpdateGame(App& app, float deltaTime)
         deltaTime
     );
 
-    // 플레이어 이동
+    // 플레이어 이동 및 커피 효과 적용
     UpdatePlayer(
-    app.player,
-    deltaTime,
-    app.screenWidth,
-    app.screenHeight,
-    passive_items::GetSpeedMultiplier(app.inventory)
-);
+        app.player,
+        deltaTime,
+        app.screenWidth,
+        app.screenHeight,
+        passive_items::GetSpeedMultiplier(app.inventory)
+    );
 
-    // 몬스터 생성
-    app.spawnTimer += deltaTime;
-
-    if (app.spawnTimer >= SPAWN_INTERVAL)
+    // 현재 스테이지에 따른 몬스터 생성 처리
+    if (IsBossStage(app.progress.currentStage))
     {
-        SpawnRandomMonster(
-            app.monsters,
-            app.screenWidth,
-            app.screenHeight,
-            app.progress.currentStage
-        );
+        // 보스 스테이지에서는 일반 몬스터 생성 중단
+        app.spawnTimer = 0.0f;
 
-        app.spawnTimer -= SPAWN_INTERVAL;
+        // 해당 스테이지의 보스가 아직 생성되지 않은 경우
+        if (!app.bossSpawned)
+        {
+            if (app.progress.currentStage == 6)
+            {
+                SpawnMidtermBoss(&app.boss);
+            }
+            else if (app.progress.currentStage == 12)
+            {
+                SpawnFinalBoss(&app.boss);
+            }
+
+            // 실제 보스가 활성화된 경우 생성 완료 처리
+            app.bossSpawned = app.boss.active;
+        }
+    }
+    else
+    {
+        // 일반 스테이지에서는 기존 방식으로 몬스터 생성
+        app.spawnTimer += deltaTime;
+
+        if (app.spawnTimer >= SPAWN_INTERVAL)
+        {
+            SpawnRandomMonster(
+                app.monsters,
+                app.progress.currentStage
+            );
+
+            app.spawnTimer -= SPAWN_INTERVAL;
+        }
     }
 
-    // 몬스터 이동
+    // 일반 몬스터 이동
     UpdateMonsters(
         app.monsters,
         app.player.position,
         deltaTime
     );
 
-    // 플레이어와 몬스터의 충돌
-    float damageTaken = ResolvePlayerMonsterCombat(
-        app.monsters,
+    // 보스 이동
+    UpdateBoss(
+        &app.boss,
         app.player.position,
-        app.player.radius
+        deltaTime
     );
 
-    // Player 모듈을 통한 체력 감소 및 사망 처리
+    // 플레이어 충돌 반지름은 기존 반지름의 80% 적용
+    float playerCollisionRadius = app.player.radius * 0.8f;
+
+    // 플레이어와 일반 몬스터 및 보스의 충돌
+    float damageTaken = ResolvePlayerMonsterCombat(
+        app.monsters,
+        &app.boss,
+        app.player.position,
+        playerCollisionRadius
+    );
+
+    // 체력 감소 및 사망 처리
     DamagePlayer(app.player, damageTaken);
 
     // 플레이어 사망 시 게임 오버 처리
@@ -244,14 +349,21 @@ static void UpdateGame(App& app, float deltaTime)
         SetGameOver(app.progress);
         app.backToMain = false;
         app.currentScreen = APP_SCREEN_RESULT;
+
         return;
     }
 
-    // 마우스 좌클릭으로 투사체 발사
+    // 기존 마우스 투사체 공격
     SpawnProjectile(app);
 
     // 투사체 이동 및 공격
     UpdateProjectiles(app, deltaTime);
+
+    // 게임 클리어 또는 결과 화면으로 이동한 경우
+    if (app.currentScreen != APP_SCREEN_GAME)
+    {
+        return;
+    }
 
     // 학식 획득 및 HP 회복
     passive_items::CollectMeals(
@@ -315,8 +427,12 @@ static void DrawGameObjects(const App& app)
     // 학식 출력
     passive_items::DrawMeals(app.meals);
 
-    // 몬스터 출력
+    // 일반 몬스터 출력
     DrawMonsters(app.monsters);
+
+    // 보스 출력 및 HP 바
+    DrawBoss(&app.boss);
+    DrawBossHpBar(&app.boss, app.screenWidth);
 
     // 투사체 출력
     for (int i = 0; i < MAX_PROJECTILES; ++i)
@@ -383,7 +499,7 @@ static void DrawGameObjects(const App& app)
     DrawText(
         TextFormat(
             "Active Monsters: %d",
-            GetActiveMonsterCount(app.monsters)
+            CountActiveMonsters(app.monsters)
         ),
         20,
         105,
@@ -422,7 +538,7 @@ void DrawApp(App& app)
             break;
 
         case APP_SCREEN_GAME:
-            // UI 함수가 배경을 지우므로 게임 오브젝트보다 먼저 호출
+            // UI 함수에서 배경을 먼저 출력
             DrawGameScreen(
                 app.playerName,
                 app.player.experience,
@@ -430,6 +546,7 @@ void DrawApp(App& app)
                 app.progress.currentStage
             );
 
+            // 게임 오브젝트 출력
             DrawGameObjects(app);
 
             // 보상 획득 문구 출력
@@ -451,7 +568,10 @@ void DrawApp(App& app)
                 isClear,
                 &app.backToMain,
                 app.playerName,
-                TextFormat("Stage %d", app.progress.currentStage),
+                TextFormat(
+                    "Stage %d",
+                    app.progress.currentStage
+                ),
                 app.defeatedCount
             );
 
