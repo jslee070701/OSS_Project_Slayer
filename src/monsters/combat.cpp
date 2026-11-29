@@ -41,7 +41,6 @@ MonsterHitResult ResolveProjectileMonsterCombat(Monster monsters[], Boss* boss, 
         if (CheckCircleCollision(projectilePos, projectileRadius, boss->position, boss->collisionRadius)) {
             return DamageBoss(boss, damage);
         }
-        
     }
 
     // 2. 일반 몬스터 충돌 체크
