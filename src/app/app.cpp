@@ -134,9 +134,11 @@ static void ResetGame(App& app)
     // Core 모듈의 게임 진행 상태 초기화
     app.progress = GameProgress{};
 
-    app.defeatedCount = 0;
-    app.spawnTimer = 0.0f;
-    app.attackTimer = 0.0f;
+   app.defeatedCount = 0;
+   app.isResultSaved = false;
+   
+   app.spawnTimer = 0.0f;
+   app.attackTimer = 0.0f;
 
     // 보스 관련 상태 초기화
     app.boss = Boss{};
@@ -172,6 +174,10 @@ void InitApp(App& app, int screenWidth, int screenHeight)
     app.backToMain = false;
 
     ResetGame(app);
+
+    // 기존 리더보드 기록 불러오기
+    InitLeaderboard(app.leaderboard);
+    LoadLeaderboard(app.leaderboard);
 }
 
 // 메인 메뉴 선택 처리
