@@ -98,7 +98,73 @@ void AddLeaderboardRecord(
     }
 }
 
+// 파일에 기록 저장
+bool SaveLeaderboard(
+    const Leaderboard& leaderboard,
+    const char* fileName
+)
+{
+    FILE* file = nullptr;
 
+    if (fopen_s(&file, fileName, "w") != 0 || file == nullptr)
+    {
+        return false;
+    }
+
+    for (int i = 0; i < leaderboard.count; i++)
+    {
+        const LeaderboardRecord& record = leaderboard.records[i];
+
+        std::fprintf(
+            file,
+            "%s,%d,%d\n",
+            record.playerName,
+            record.clearedStage,
+            record.monstersDefeated
+        );
+    }
+
+    std::fclose(file);
+    return true;
+}
+
+// 파일에서 기록 불러오기
+bool LoadLeaderboard(
+    Leaderboard& leaderboard,
+    const char* fileName
+)
+{
+    InitLeaderboard(leaderboard);
+
+    FILE* file = nullptr;
+
+    if (fopen_s(&file, fileName, "r") != 0 || file == nullptr)
+    {
+        return false;
+    }
+
+    char playerName[16];
+    int clearedStage;
+    int monstersDefeated;
+
+    while (
+        leaderboard.count < MAX_LEADERBOARD_RECORDS &&
+        std::fscanf(
+            file,
+            "%15[^,],%d,%d\n",
+            playerName,
+            &clearedStage,
+            &monstersDefeated
+        ) == 3
+    )
+    {
+        AddLeaderboardRecord(
+            leaderboard,
+            playerName,
+            clearedStage,
+            monstersDefeated
+        );
+    }
 
     std::fclose(file);
     return true;
