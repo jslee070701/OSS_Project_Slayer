@@ -184,34 +184,99 @@ void DrawMainScreen(int *selectedMenu, const char *playerName)
 }
 
 // 3. 리더보드 화면
-void DrawLeaderboardScreen(bool *backToMain, const char *playerName, const char *clearedStage, int monstersDefeated)
+void DrawLeaderboardScreen(
+    bool *backToMain,
+    const Leaderboard& leaderboard
+)
 {
     ClearBackground(Color{ 20, 24, 33, 255 });
 
-    DrawText("HALL OF SURVIVORS", GetScreenWidth() / 2 - 130, 50, 26, GOLD);
+    DrawText(
+        "HALL OF SURVIVORS",
+        GetScreenWidth() / 2 - 130,
+        50,
+        26,
+        GOLD
+    );
 
+    // 테이블 제목
     DrawRectangle(100, 110, 1080, 40, Color{ 35, 40, 50, 255 });
 
     DrawText("Rank", 130, 122, 16, LIGHTGRAY);
     DrawText("Player Name", 260, 122, 16, LIGHTGRAY);
-    DrawText("Cleared Stage", 560, 122, 16, LIGHTGRAY);
+    DrawText("Reached Stage", 560, 122, 16, LIGHTGRAY);
     DrawText("Monsters Defeated", 860, 122, 16, LIGHTGRAY);
 
-    DrawRectangle(100, 160, 1080, 45, Color{ 30, 35, 45, 255 });
+    // 리더보드 기록 표시
+    if (leaderboard.count == 0)
+    {
+        DrawText(
+            "No records yet.",
+            GetScreenWidth() / 2 - 75,
+            220,
+            20,
+            LIGHTGRAY
+        );
+    }
+    else
+    {
+        for (int i = 0; i < leaderboard.count; i++)
+        {
+            const LeaderboardRecord& record = leaderboard.records[i];
 
-    DrawText("1", 130, 175, 16, YELLOW);
-    DrawText(playerName[0] != '\0' ? playerName : "player1", 260, 175, 16, WHITE);
-    DrawText(clearedStage, 560, 175, 16, GREEN);
-    DrawText(TextFormat("%d", monstersDefeated), 860, 175, 16, WHITE);
+            int rowY = 160 + i * 38;
 
-    DrawRectangle(100, 215, 1080, 45, Color{ 30, 35, 45, 255 });
+            DrawRectangle(
+                100,
+                rowY,
+                1080,
+                35,
+                Color{ 30, 35, 45, 255 }
+            );
 
-    DrawText("2", 130, 230, 16, LIGHTGRAY);
-    DrawText("player2", 260, 230, 16, WHITE);
-    DrawText("Midterm 1 Weeks Before", 560, 230, 16, LIGHTGRAY);
-    DrawText("30", 860, 230, 16, LIGHTGRAY);
+            Color rankColor = (i == 0) ? YELLOW : LIGHTGRAY;
 
-    Rectangle backBtn = { (float)(GetScreenWidth() / 2 - 75), 560, 150, 40 };
+            DrawText(
+                TextFormat("%d", i + 1),
+                130,
+                rowY + 9,
+                16,
+                rankColor
+            );
+
+            DrawText(
+                record.playerName,
+                260,
+                rowY + 9,
+                16,
+                WHITE
+            );
+
+            DrawText(
+                TextFormat("Stage %d", record.clearedStage),
+                560,
+                rowY + 9,
+                16,
+                GREEN
+            );
+
+            DrawText(
+                TextFormat("%d", record.monstersDefeated),
+                860,
+                rowY + 9,
+                16,
+                WHITE
+            );
+        }
+    }
+
+    // 뒤로 가기 버튼
+    Rectangle backBtn = {
+        (float)(GetScreenWidth() / 2 - 75),
+        590,
+        150,
+        40
+    };
 
     Vector2 mousePos = GetMousePosition();
 
@@ -222,7 +287,13 @@ void DrawLeaderboardScreen(bool *backToMain, const char *playerName, const char 
         btnHover ? DARKGRAY : Color{ 60, 65, 75, 255 }
     );
 
-    DrawText("Back", (int)backBtn.x + 55, (int)backBtn.y + 10, 20, WHITE);
+    DrawText(
+        "Back",
+        (int)backBtn.x + 55,
+        (int)backBtn.y + 10,
+        20,
+        WHITE
+    );
 
     if (btnHover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
     {
