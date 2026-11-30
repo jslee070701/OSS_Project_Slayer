@@ -1,4 +1,3 @@
-
 // Core 모듈 헤더 포함
 #include "core/core.h"
 
@@ -8,23 +7,23 @@ const char* GetStageName(int stageNumber)
     // 스테이지 번호에 따라 이름 반환
     switch (stageNumber)
     {
-    case 1:  return "중간고사 5주 전";
-    case 2:  return "중간고사 4주 전";
-    case 3:  return "중간고사 3주 전";
-    case 4:  return "중간고사 2주 전";
-    case 5:  return "중간고사 1주 전";
-    case 6:  return "중간고사 D-day";
+    case 1:  return "5 Weeks Before Midterms";
+    case 2:  return "4 Weeks Before Midterms";
+    case 3:  return "3 Weeks Before Midterms";
+    case 4:  return "2 Weeks Before Midterms";
+    case 5:  return "1 Week Before Midterms";
+    case 6:  return "Midterm Exam Day";
 
-    case 7:  return "기말고사 5주 전";
-    case 8:  return "기말고사 4주 전";
-    case 9:  return "기말고사 3주 전";
-    case 10: return "기말고사 2주 전";
-    case 11: return "기말고사 1주 전";
-    case 12: return "기말고사 D-day";
+    case 7:  return "5 Weeks Before Finals";
+    case 8:  return "4 Weeks Before Finals";
+    case 9:  return "3 Weeks Before Finals";
+    case 10: return "2 Weeks Before Finals";
+    case 11: return "1 Week Before Finals";
+    case 12: return "Final Exam Day";
 
     // 유효하지 않은 스테이지 번호 처리
     default:
-        return "잘못된 스테이지";
+        return "Invalid Stage";
     }
 }
 
