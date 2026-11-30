@@ -692,7 +692,7 @@ void DrawApp(App& app)
         case APP_SCREEN_NAME_INPUT:
             DrawNameInputScreen(
                 app.playerName,
-                10,
+                11,
                 &app.isInputComplete
             );
             break;
