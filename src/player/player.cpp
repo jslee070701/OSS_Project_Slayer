@@ -14,7 +14,7 @@ Player CreatePlayer(Vector2 startPosition)
     player.radius = 20.0f;
 
     // 플레이어 이동 속도 설정
-    player.speed = 250.0f;
+    player.speed = 45.0f;
 
     return player;
 }

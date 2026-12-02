@@ -46,7 +46,7 @@ namespace passive_items
             inventory.coffeeCount, 0, MAX_ITEM_COUNT
         );
 
-        return 1.0f + 0.03f * count;
+        return 1.0f + 0.10f * count;
     }
 
     float GetDamageMultiplier(const Inventory& inventory)
@@ -275,7 +275,7 @@ namespace passive_items
         switch (reward.item)
         {
         case ItemType::Coffee:
-            return "Coffee acquired! Movement speed +3%";
+            return "Coffee acquired! Movement speed +10%";
 
         case ItemType::Highlighter:
             return "Highlighter acquired! Pen damage +10%";
