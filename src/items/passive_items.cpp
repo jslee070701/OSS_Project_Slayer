@@ -46,7 +46,7 @@ namespace passive_items
             inventory.coffeeCount, 0, MAX_ITEM_COUNT
         );
 
-        return 1.0f + 0.03f * count;
+        return 1.0f + 0.10f * count;
     }
 
     float GetDamageMultiplier(const Inventory& inventory)
@@ -264,7 +264,7 @@ namespace passive_items
     {
         if (reward.kind == RewardKind::Meal)
         {
-            return "Meal acquired! (+20 HP)";
+            return "Meal acquired! HP +20";
         }
 
         if (reward.kind == RewardKind::None)
@@ -275,13 +275,13 @@ namespace passive_items
         switch (reward.item)
         {
         case ItemType::Coffee:
-            return "Coffee acquired!";
+            return "Coffee acquired! Movement speed +10%";
 
         case ItemType::Highlighter:
-            return "Highlighter acquired!";
+            return "Highlighter acquired! Pen damage +10%";
 
         case ItemType::PastExam:
-            return "Past exam acquired!";
+            return "Past exam acquired! EXP gain +3%";
         }
 
         return "";
