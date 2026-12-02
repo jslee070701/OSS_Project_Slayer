@@ -56,7 +56,7 @@ void SpawnSleepy(Monster monsters[], int currentStage) {
     monsters[idx].position = GetRandomSpawnPosition();
     monsters[idx].maxHp = 40.0f + bonusHp;
     monsters[idx].hp = monsters[idx].maxHp;
-    monsters[idx].speed = 10.0f + bonusSpeed;
+    monsters[idx].speed = 80.0f + bonusSpeed;
     monsters[idx].attack = 10.0f;
     monsters[idx].expReward = 10;
     monsters[idx].collisionRadius = SLEEPY_RADIUS;
@@ -76,7 +76,7 @@ void SpawnPopQuiz(Monster monsters[], int currentStage) {
     monsters[idx].position = GetRandomSpawnPosition();
     monsters[idx].maxHp = 30.0f + bonusHp;
     monsters[idx].hp = monsters[idx].maxHp;
-    monsters[idx].speed = 20.0f + bonusSpeed;
+    monsters[idx].speed = 120.0f + bonusSpeed;
     monsters[idx].attack = 10.0f;
     monsters[idx].expReward = 15;
     monsters[idx].collisionRadius = 13.0f;
@@ -94,9 +94,9 @@ void SpawnTeamProject(Monster monsters[], int currentStage) {
     monsters[idx].active = true;
     monsters[idx].type = MONSTER_TEAM_PROJECT;
     monsters[idx].position = GetRandomSpawnPosition();
-    monsters[idx].maxHp = 200.0f + bonusHp;
+    monsters[idx].maxHp = 100.0f + bonusHp;
     monsters[idx].hp = monsters[idx].maxHp;
-    monsters[idx].speed = 5.0f + bonusSpeed;
+    monsters[idx].speed = 60.0f + bonusSpeed;
     monsters[idx].attack = 20.0f;
     monsters[idx].expReward = 40;
     monsters[idx].collisionRadius = 22.0f;
@@ -182,7 +182,7 @@ void SpawnMidtermBoss(Boss* boss) {
     boss->position = GetRandomSpawnPosition();
     boss->maxHp = 1000.0f;
     boss->hp = boss->maxHp;
-    boss->speed = 5.0f;
+    boss->speed = 80.0f;
     boss->attack = 50.0f;
     boss->expReward = 300;
     boss->collisionRadius = SLEEPY_RADIUS * 2.0f; // 30.0f
@@ -195,9 +195,9 @@ void SpawnFinalBoss(Boss* boss) {
     boss->active = true;
     boss->type = BOSS_FINAL;
     boss->position = GetRandomSpawnPosition();
-    boss->maxHp = 2000.0f;
+    boss->maxHp = 1500.0f;
     boss->hp = boss->maxHp;
-    boss->speed = 5.0f;
+    boss->speed = 80.0f;
     boss->attack = 50.0f;
     boss->expReward = 1000;
     boss->collisionRadius = SLEEPY_RADIUS * 3.0f; // 45.0f
