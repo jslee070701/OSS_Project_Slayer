@@ -69,6 +69,7 @@ add_executable(monster_test
     "${CMAKE_CURRENT_SOURCE_DIR}/test/monster_test.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/monsters/monster.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/monsters/combat.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/core/core.cpp"
 )
 
 target_include_directories(monster_test PRIVATE
@@ -150,9 +151,11 @@ add_executable(
     src/app/app.cpp
     src/screens/ui_screen.cpp
     src/player/player.cpp
+    src/core/core.cpp
     src/monsters/monster.cpp
     src/monsters/combat.cpp
     src/items/passive_items.cpp
+    src/data/leaderboard.cpp
 )
 
 target_include_directories(

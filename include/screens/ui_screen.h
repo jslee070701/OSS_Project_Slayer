@@ -3,12 +3,16 @@
 #define UI_SCREEN_H
 
 #include "raylib.h"
+#include "data/leaderboard.h"
 
 void DrawNameInputScreen(char *nameBuffer, int maxInputLength, bool *isInputComplete);
 
 void DrawMainScreen(int *selectedMenu, const char *playerName);
 
-void DrawLeaderboardScreen(bool *backToMain, const char *playerName, const char *clearedStage, int monstersDefeated);
+void DrawLeaderboardScreen(
+    bool *backToMain,
+    const Leaderboard& leaderboard
+);
 
 void DrawGameScreen(
     const char *playerName,
