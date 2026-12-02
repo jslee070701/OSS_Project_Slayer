@@ -1,4 +1,5 @@
 #include "monsters/combat.h"
+#include <cstddef>
 
 bool CheckCircleCollision(Vector2 posA, float radiusA, Vector2 posB, float radiusB) {
     if (radiusA < 0.0f || radiusB < 0.0f) return false;
