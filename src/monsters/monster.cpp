@@ -49,13 +49,14 @@ void SpawnSleepy(Monster monsters[], int currentStage) {
     if (idx == -1) return;
 
     float bonusHp = (currentStage > 1) ? (float)((currentStage - 1) * STAGE_HP_INCREMENT) : 0.0f;
+    float bonusSpeed = (currentStage > 1) ? (float)(currentStage - 1) * STAGE_SPEED_INCREMENT : 0.0f;
 
     monsters[idx].active = true;
     monsters[idx].type = MONSTER_SLEEPY;
     monsters[idx].position = GetRandomSpawnPosition();
     monsters[idx].maxHp = 40.0f + bonusHp;
     monsters[idx].hp = monsters[idx].maxHp;
-    monsters[idx].speed = 10.0f;
+    monsters[idx].speed = 10.0f + bonusSpeed;
     monsters[idx].attack = 10.0f;
     monsters[idx].expReward = 10;
     monsters[idx].collisionRadius = SLEEPY_RADIUS;
@@ -68,13 +69,14 @@ void SpawnPopQuiz(Monster monsters[], int currentStage) {
     if (idx == -1) return;
 
     float bonusHp = (currentStage > 1) ? (float)((currentStage - 1) * STAGE_HP_INCREMENT) : 0.0f;
+    float bonusSpeed = (currentStage > 1) ? (float)(currentStage - 1) * STAGE_SPEED_INCREMENT : 0.0f;
 
     monsters[idx].active = true;
     monsters[idx].type = MONSTER_POP_QUIZ;
     monsters[idx].position = GetRandomSpawnPosition();
     monsters[idx].maxHp = 30.0f + bonusHp;
     monsters[idx].hp = monsters[idx].maxHp;
-    monsters[idx].speed = 20.0f;
+    monsters[idx].speed = 20.0f + bonusSpeed;
     monsters[idx].attack = 10.0f;
     monsters[idx].expReward = 15;
     monsters[idx].collisionRadius = 13.0f;
@@ -87,13 +89,14 @@ void SpawnTeamProject(Monster monsters[], int currentStage) {
     if (idx == -1) return;
 
     float bonusHp = (currentStage > 1) ? (float)((currentStage - 1) * STAGE_HP_INCREMENT) : 0.0f;
+    float bonusSpeed = (currentStage > 1) ? (float)(currentStage - 1) * STAGE_SPEED_INCREMENT : 0.0f;
 
     monsters[idx].active = true;
     monsters[idx].type = MONSTER_TEAM_PROJECT;
     monsters[idx].position = GetRandomSpawnPosition();
     monsters[idx].maxHp = 200.0f + bonusHp;
     monsters[idx].hp = monsters[idx].maxHp;
-    monsters[idx].speed = 5.0f;
+    monsters[idx].speed = 5.0f + bonusSpeed;
     monsters[idx].attack = 20.0f;
     monsters[idx].expReward = 40;
     monsters[idx].collisionRadius = 22.0f;

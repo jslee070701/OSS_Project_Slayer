@@ -69,6 +69,7 @@ add_executable(monster_test
     "${CMAKE_CURRENT_SOURCE_DIR}/test/monster_test.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/monsters/monster.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/monsters/combat.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/core/core.cpp"
 )
 
 target_include_directories(monster_test PRIVATE

@@ -1,6 +1,7 @@
 #include "raylib.h"
 #include "monsters/monster.h"
 #include "monsters/combat.h"
+#include "core/core.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -14,10 +15,18 @@ typedef struct {
     float damage;
 } TestProjectile;
 
+static int CountActiveNormalMonsters(const Monster monsters[]) {
+    int count = 0;
+    for (int i = 0; i < MAX_MONSTERS; i++) {
+        if (monsters[i].active) count++;
+    }
+    return count;
+}
+
 int main(void) {
     const int screenWidth = 1000;
     const int screenHeight = 700;
-    InitWindow(screenWidth, screenHeight, "Monster & Boss Integration Test");
+    InitWindow(screenWidth, screenHeight, "Monster & Boss Stage Integration Test");
     SetTargetFPS(60);
 
     Monster monsters[MAX_MONSTERS];
@@ -32,11 +41,12 @@ int main(void) {
     float playerHp = 500.0f;
     float playerSpeed = 200.0f;
 
-    int currentStage = 1;
+    GameProgress progress{};
+    bool bossSpawned = false; // App과 동일한 스테이지 내 보스 재생성 방지 플래그
     int totalExp = 0;
     int killCount = 0;
     float spawnTimer = 0.0f;
-    char lastEventLog[160] = "Controls: [WASD] Move | [Click] Auto-Aim Shoot | [1] Midterm | [2] Final | [K] Kill Boss | [E] Stage+";
+    char lastEventLog[180] = "Controls: [WASD] Move | [Click] Auto-Aim | [E] Stage+ | [1] Midterm | [2] Final | [K] Hit Boss";
 
     while (!WindowShouldClose()) {
         float dt = GetFrameTime();
@@ -47,51 +57,76 @@ int main(void) {
         if (IsKeyDown(KEY_A)) playerPos.x -= playerSpeed * dt;
         if (IsKeyDown(KEY_D)) playerPos.x += playerSpeed * dt;
 
-        // 2. 스테이지 증가 테스트 ([E] 키)
+        // 2. 스테이지 진행 테스트 ([E] 키 -> 6스테이지, 12스테이지 진입 테스트)
         if (IsKeyPressed(KEY_E)) {
-            currentStage++;
-            snprintf(lastEventLog, sizeof(lastEventLog), "[STAGE UP] Current Stage: %d (Monster Bonus HP: +%d)",
-                     currentStage, (currentStage - 1) * STAGE_HP_INCREMENT);
+            if (AdvanceStage(progress)) {
+                bossSpawned = false;
+                spawnTimer = 0.0f;
+                snprintf(lastEventLog, sizeof(lastEventLog), "[STAGE UP] Stage %d (%s) - BossStage=%s",
+                         progress.currentStage, GetStageName(progress.currentStage),
+                         IsBossStage(progress.currentStage) ? "TRUE" : "FALSE");
+            } else {
+                snprintf(lastEventLog, sizeof(lastEventLog), "[STAGE MAX] Already at Stage %d (%s)",
+                         progress.currentStage, GetStageName(progress.currentStage));
+            }
         }
 
-        // 3. 보스 개별 생성 및 중복 방지 검증 ([1]: 중간고사 보스, [2]: 기말고사 보스)
+        // 3. 수동 보스 생성 및 중복 생성 방지 테스트 ([1]: 중간고사, [2]: 기말고사)
         if (IsKeyPressed(KEY_ONE)) {
             bool wasActive = boss.active;
-            SpawnMidtermBoss(&boss); // 내부 중복 방지 동작 확인
+            SpawnMidtermBoss(&boss);
             if (wasActive) {
-                snprintf(lastEventLog, sizeof(lastEventLog), "[DUPLICATE BLOCKED] Boss is already active! (HP: %.0f)", boss.hp);
+                snprintf(lastEventLog, sizeof(lastEventLog), "[DUPLICATE BLOCKED] Boss already active! (HP: %.0f)", boss.hp);
             } else {
-                snprintf(lastEventLog, sizeof(lastEventLog), "[SPAWN] Midterm Boss spawned! (HP: %.0f, Radius: %.0f)", boss.hp, boss.collisionRadius);
+                bossSpawned = true;
+                snprintf(lastEventLog, sizeof(lastEventLog), "[MANUAL SPAWN] Midterm Boss spawned! (HP: %.0f)", boss.hp);
             }
         }
         if (IsKeyPressed(KEY_TWO)) {
             bool wasActive = boss.active;
-            SpawnFinalBoss(&boss); // 내부 중복 방지 동작 확인
+            SpawnFinalBoss(&boss);
             if (wasActive) {
-                snprintf(lastEventLog, sizeof(lastEventLog), "[DUPLICATE BLOCKED] Boss is already active! (HP: %.0f)", boss.hp);
+                snprintf(lastEventLog, sizeof(lastEventLog), "[DUPLICATE BLOCKED] Boss already active! (HP: %.0f)", boss.hp);
             } else {
-                snprintf(lastEventLog, sizeof(lastEventLog), "[SPAWN] Final Boss spawned! (HP: %.0f, Radius: %.0f)", boss.hp, boss.collisionRadius);
+                bossSpawned = true;
+                snprintf(lastEventLog, sizeof(lastEventLog), "[MANUAL SPAWN] Final Boss spawned! (HP: %.0f)", boss.hp);
             }
         }
 
-        // 4. 보스 처치 및 App 결과 전달 검증 ([K] 키: 보스에게 1000 대미지)
+        // 4. App과 동일한 6/12스테이지 자동 보스 출현 및 일반 몬스터 생성 차단 로직
+        if (IsBossStage(progress.currentStage)) {
+            spawnTimer = 0.0f; // 보스 스테이지에서는 일반 몬스터 스폰 차단
+            if (!bossSpawned) {
+                if (progress.currentStage == 6) {
+                    SpawnMidtermBoss(&boss);
+                    snprintf(lastEventLog, sizeof(lastEventLog), "[STAGE 6 BOSS] Midterm Boss appeared! Normal monster spawn blocked.");
+                } else if (progress.currentStage == 12) {
+                    SpawnFinalBoss(&boss);
+                    snprintf(lastEventLog, sizeof(lastEventLog), "[STAGE 12 BOSS] Final Boss appeared! Normal monster spawn blocked.");
+                }
+                bossSpawned = boss.active;
+            }
+        } else {
+            // 일반 스테이지에서는 일반 몬스터 3종 주기적 스폰
+            spawnTimer += dt;
+            if (spawnTimer >= SPAWN_INTERVAL) {
+                spawnTimer = 0.0f;
+                SpawnRandomMonster(monsters, progress.currentStage);
+            }
+        }
+
+        // 5. 보스 피격/처치 및 재생성 방지 검증 ([K] 키: 보스에게 1000 대미지)
         if (IsKeyPressed(KEY_K) && boss.active) {
             MonsterHitResult res = DamageBoss(&boss, 1000.0f);
             if (res.killed) {
                 totalExp += res.expReward;
                 killCount++;
-                snprintf(lastEventLog, sizeof(lastEventLog), "[APP RESULT] BOSS KILLED! isBoss=%d, BossType=%s, EXP=+%d",
-                         res.isBoss, (res.bossType == BOSS_MIDTERM) ? "MIDTERM" : "FINAL", res.expReward);
+                snprintf(lastEventLog, sizeof(lastEventLog),
+                         "[BOSS KILLED] Type=%s, EXP=+%d (Respawn Blocked: bossSpawned=TRUE)",
+                         (res.bossType == BOSS_MIDTERM) ? "MIDTERM" : "FINAL", res.expReward);
             } else {
-                snprintf(lastEventLog, sizeof(lastEventLog), "[BOSS HIT] Boss HP remaining: %.0f / %.0f", boss.hp, boss.maxHp);
+                snprintf(lastEventLog, sizeof(lastEventLog), "[BOSS HIT] Remaining HP: %.0f / %.0f", boss.hp, boss.maxHp);
             }
-        }
-
-        // 5. 일반 몬스터 3종 주기적 스폰
-        spawnTimer += dt;
-        if (spawnTimer >= SPAWN_INTERVAL) {
-            spawnTimer = 0.0f;
-            SpawnRandomMonster(monsters, currentStage);
         }
 
         // 6. 최단 거리 몬스터 탐색 + 투사체 발사 (마우스 좌클릭)
@@ -126,17 +161,16 @@ int main(void) {
         float takenDamage = ResolvePlayerMonsterCombat(monsters, &boss, playerPos, playerRadius);
         if (takenDamage > 0.0f) {
             playerHp -= takenDamage;
-            snprintf(lastEventLog, sizeof(lastEventLog), "[PLAYER HIT] Took %.0f damage! (Remaining HP: %.0f)", takenDamage, playerHp);
+            snprintf(lastEventLog, sizeof(lastEventLog), "[PLAYER HIT] Took %.0f damage! (HP: %.0f)", takenDamage, playerHp);
         }
 
-        // 9. 투사체 충돌 판정 및 사망 여부/몬스터 종류 App 전달 확인
+        // 9. 투사체 충돌 판정 및 사망 여부/종류 전달 확인
         for (int i = 0; i < MAX_TEST_PROJECTILES; i++) {
             if (!projectiles[i].active) continue;
 
             projectiles[i].position.x += projectiles[i].velocity.x * dt;
             projectiles[i].position.y += projectiles[i].velocity.y * dt;
 
-            // 화면 밖으로 나간 투사체 정리
             if (projectiles[i].position.x < -50 || projectiles[i].position.x > screenWidth + 50 ||
                 projectiles[i].position.y < -50 || projectiles[i].position.y > screenHeight + 50) {
                 projectiles[i].active = false;
@@ -154,7 +188,7 @@ int main(void) {
                     killCount++;
 
                     if (hitRes.isBoss) {
-                        snprintf(lastEventLog, sizeof(lastEventLog), "[APP RESULT] BOSS KILLED! BossType=%s, EXP=+%d",
+                        snprintf(lastEventLog, sizeof(lastEventLog), "[BOSS KILLED] Type=%s, EXP=+%d (No Respawn)",
                                  (hitRes.bossType == BOSS_MIDTERM) ? "MIDTERM" : "FINAL", hitRes.expReward);
                     } else {
                         const char* typeName = "UNKNOWN";
@@ -162,7 +196,7 @@ int main(void) {
                         else if (hitRes.monsterType == MONSTER_POP_QUIZ) typeName = "POP_QUIZ";
                         else if (hitRes.monsterType == MONSTER_TEAM_PROJECT) typeName = "TEAM_PROJECT";
 
-                        snprintf(lastEventLog, sizeof(lastEventLog), "[APP RESULT] MONSTER KILLED! Type=%s, EXP=+%d",
+                        snprintf(lastEventLog, sizeof(lastEventLog), "[MONSTER KILLED] Type=%s, EXP=+%d",
                                  typeName, hitRes.expReward);
                     }
                 }
@@ -177,18 +211,21 @@ int main(void) {
         DrawBoss(&boss);
         DrawBossHpBar(&boss, screenWidth);
 
-        // 임시 플레이어 렌더링
         DrawCircleV(playerPos, playerRadius, BLUE);
 
-        // 투사체 렌더링
         for (int i = 0; i < MAX_TEST_PROJECTILES; i++) {
             if (projectiles[i].active) {
                 DrawCircleV(projectiles[i].position, projectiles[i].radius, DARKGREEN);
             }
         }
 
-        // 상단 상태 및 하단 App 전달 결과 로그 표시
-        DrawText(TextFormat("Stage: %d | Player HP: %.0f | EXP: %d | Kills: %d", currentStage, playerHp, totalExp, killCount), 20, 15, 20, BLACK);
+        DrawText(TextFormat("Stage: %d (%s) | Normal Monsters: %d | Boss Active: %s",
+                            progress.currentStage, GetStageName(progress.currentStage),
+                            CountActiveNormalMonsters(monsters), boss.active ? "YES" : "NO"),
+                 20, 15, 18, BLACK);
+        DrawText(TextFormat("Player HP: %.0f | EXP: %d | Kills: %d | BossSpawnedLock: %s",
+                            playerHp, totalExp, killCount, bossSpawned ? "TRUE" : "FALSE"),
+                 20, 40, 18, DARKGRAY);
         DrawText(lastEventLog, 20, screenHeight - 35, 18, DARKBLUE);
 
         EndDrawing();

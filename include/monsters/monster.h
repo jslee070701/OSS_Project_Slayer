@@ -9,6 +9,7 @@
 #define SPAWN_INTERVAL 1.0f
 #define SPAWN_PADDING 50.0f
 #define STAGE_HP_INCREMENT 5
+#define STAGE_SPEED_INCREMENT 2.0f
 #define MONSTER_ATTACK_COOLDOWN 1.0f
 
 // 졸음이 기준 크기 
