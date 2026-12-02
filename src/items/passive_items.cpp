@@ -264,7 +264,7 @@ namespace passive_items
     {
         if (reward.kind == RewardKind::Meal)
         {
-            return "Meal acquired! (+20 HP)";
+            return "Meal acquired! HP +20";
         }
 
         if (reward.kind == RewardKind::None)
@@ -275,13 +275,13 @@ namespace passive_items
         switch (reward.item)
         {
         case ItemType::Coffee:
-            return "Coffee acquired!";
+            return "Coffee acquired! Movement speed +3%";
 
         case ItemType::Highlighter:
-            return "Highlighter acquired!";
+            return "Highlighter acquired! Pen damage +10%";
 
         case ItemType::PastExam:
-            return "Past exam acquired!";
+            return "Past exam acquired! EXP gain +3%";
         }
 
         return "";
