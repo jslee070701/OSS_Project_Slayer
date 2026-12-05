@@ -1,4 +1,3 @@
-
 #include "screens/ui_screen.h"
 #include "core/core.h"
 
@@ -309,7 +308,44 @@ void DrawGameScreen(
     int currentStage
 )
 {
+    // 맵 배경 이미지는 처음 한 번만 로드
+    static Texture2D mapTexture =
+        LoadTexture("assets/background/campus_background.png");
+
     ClearBackground(DARKGRAY);
+
+    // 비율을 유지한 채 화면을 가득 채우도록 가운데 기준으로 자르기
+    const float texRatio = (float)mapTexture.width / (float)mapTexture.height;
+    const float winRatio = (float)GetScreenWidth() / (float)GetScreenHeight();
+
+    Rectangle mapSource = {
+        0.0f,
+        0.0f,
+        (float)mapTexture.width,
+        (float)mapTexture.height
+    };
+
+    if (texRatio > winRatio)
+    {
+        // 이미지가 더 넓음: 좌우를 잘라냄
+        mapSource.width = mapTexture.height * winRatio;
+        mapSource.x = (mapTexture.width - mapSource.width) / 2.0f;
+    }
+    else
+    {
+        // 이미지가 더 높음: 위아래를 잘라냄
+        mapSource.height = mapTexture.width / winRatio;
+        mapSource.y = (mapTexture.height - mapSource.height) / 2.0f;
+    }
+
+    DrawTexturePro(
+        mapTexture,
+        mapSource,
+        { 0.0f, 0.0f, (float)GetScreenWidth(), (float)GetScreenHeight() },
+        { 0.0f, 0.0f },
+        0.0f,
+        WHITE
+    );
 
     // 현재 경험치 범위 제한
     int displayedExp = playerExp;

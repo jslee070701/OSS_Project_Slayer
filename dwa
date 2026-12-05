@@ -1,0 +1,624 @@
+[1mdiff --git a/assets/items/meal.png b/assets/items/meal.png[m
+[1mindex ab52582..d2c8e9a 100644[m
+Binary files a/assets/items/meal.png and b/assets/items/meal.png differ
+[1mdiff --git a/assets/items/pen.png b/assets/items/pen.png[m
+[1mindex aea1507..69f09d6 100644[m
+Binary files a/assets/items/pen.png and b/assets/items/pen.png differ
+[1mdiff --git a/assets/monsters/final_boss.png b/assets/monsters/final_boss.png[m
+[1mindex 5ebf4c1..79c0119 100644[m
+Binary files a/assets/monsters/final_boss.png and b/assets/monsters/final_boss.png differ
+[1mdiff --git a/assets/monsters/midterm_boss.png b/assets/monsters/midterm_boss.png[m
+[1mindex 0897d08..089582c 100644[m
+Binary files a/assets/monsters/midterm_boss.png and b/assets/monsters/midterm_boss.png differ
+[1mdiff --git a/assets/monsters/pop_quiz.png b/assets/monsters/pop_quiz.png[m
+[1mindex f0f3442..099a954 100644[m
+Binary files a/assets/monsters/pop_quiz.png and b/assets/monsters/pop_quiz.png differ
+[1mdiff --git a/assets/monsters/sleepy.png b/assets/monsters/sleepy.png[m
+[1mindex d9e57ed..cdeb056 100644[m
+Binary files a/assets/monsters/sleepy.png and b/assets/monsters/sleepy.png differ
+[1mdiff --git a/assets/monsters/team_project.png b/assets/monsters/team_project.png[m
+[1mindex e2e2e0a..6b52363 100644[m
+Binary files a/assets/monsters/team_project.png and b/assets/monsters/team_project.png differ
+[1mdiff --git a/assets/player/student.png b/assets/player/student.png[m
+[1mindex fbd8f25..2a5e673 100644[m
+Binary files a/assets/player/student.png and b/assets/player/student.png differ
+[1mdiff --git a/leaderboard.csv b/leaderboard.csv[m
+[1mindex 3331912..7508cfe 100644[m
+[1m--- a/leaderboard.csv[m
+[1m+++ b/leaderboard.csv[m
+[36m@@ -1,3 +1,5 @@[m
+[32m+[m[32mbesh,12,88[m
+ testman,12,21[m
+ testboy,12,14[m
+[32m+[m[32mbesh,6,27[m
+ testman,6,2[m
+[1mdiff --git a/src/app/app.cpp b/src/app/app.cpp[m
+[1mindex 1ff2f4f..ab9b0b4 100644[m
+[1m--- a/src/app/app.cpp[m
+[1m+++ b/src/app/app.cpp[m
+[36m@@ -1,4 +1,3 @@[m
+[31m-[m
+ #include "app/app.h"[m
+ [m
+ #include "screens/ui_screen.h"[m
+[36m@@ -16,6 +15,10 @@[m [mstatic constexpr float PEN_BASE_DAMAGE = 50.0f;[m
+ static constexpr float PEN_PROJECTILE_SPEED = 450.0f;[m
+ static constexpr float PEN_PROJECTILE_RADIUS = 6.0f;[m
+ [m
+[32m+[m[32m// 펜 이미지 설정[m
+[32m+[m[32mstatic constexpr float PEN_SPRITE_OFFSET =-135.0f;[m
+[32m+[m[32mstatic constexpr float PEN_DRAW_SCALE = 10.0f;[m
+[32m+[m
+ // 활성화된 일반 몬스터 수 계산[m
+ static int CountActiveMonsters(const Monster monsters[])[m
+ {[m
+[36m@@ -600,6 +603,9 @@[m [mvoid UpdateApp([m
+ // 게임 오브젝트 출력[m
+ static void DrawGameObjects(const App& app)[m
+ {[m
+[32m+[m[32m    // 펜 이미지는 처음 한 번만 로드[m
+[32m+[m[32m    static Texture2D penTexture = LoadTexture("assets/items/pen.png");[m
+[32m+[m
+     // 학식 출력[m
+     passive_items::DrawMeals(app.meals);[m
+ [m
+[36m@@ -610,19 +616,29 @@[m [mstatic void DrawGameObjects(const App& app)[m
+     DrawBoss(&app.boss);[m
+     DrawBossHpBar(&app.boss, app.screenWidth);[m
+ [m
+[31m-    // 투사체 출력[m
+[32m+[m[32m    // 투사체 출력 (펜 이미지, 이동 방향으로 회전)[m
+     for (int i = 0; i < MAX_PROJECTILES; ++i)[m
+     {[m
+         const AppProjectile& projectile = app.projectiles[i];[m
+ [m
+[31m-        if (projectile.active)[m
+[31m-        {[m
+[31m-            DrawCircleV([m
+[31m-                projectile.position,[m
+[31m-                projectile.radius,[m
+[31m-                YELLOW[m
+[31m-            );[m
+[31m-        }[m
+[32m+[m[32m        if (!projectile.active)[m
+[32m+[m[32m            continue;[m
+[32m+[m
+[32m+[m[32m        const float angle =[m
+[32m+[m[32m            std::atan2(projectile.velocity.y, projectile.velocity.x) * RAD2DEG;[m
+[32m+[m
+[32m+[m[32m        const float penHeight = projectile.radius * PEN_DRAW_SCALE;[m
+[32m+[m[32m        const float penWidth = penHeight *[m
+[32m+[m[32m            ((float)penTexture.width / (float)penTexture.height);[m
+[32m+[m
+[32m+[m[32m        DrawTexturePro([m
+[32m+[m[32m            penTexture,[m
+[32m+[m[32m            { 0.0f, 0.0f, (float)penTexture.width, (float)penTexture.height },[m
+[32m+[m[32m            { projectile.position.x, projectile.position.y, penWidth, penHeight },[m
+[32m+[m[32m            { penWidth / 2.0f, penHeight / 2.0f },[m
+[32m+[m[32m            angle + PEN_SPRITE_OFFSET,[m
+[32m+[m[32m            WHITE[m
+[32m+[m[32m        );[m
+     }[m
+ [m
+     // 플레이어 출력[m
+[36m@@ -758,4 +774,4 @@[m [mvoid DrawApp(App& app)[m
+ void ShutdownApp(App& app)[m
+ {[m
+     (void)app;[m
+[31m-}[m
+[32m+[m[32m}[m
+\ No newline at end of file[m
+[1mdiff --git a/src/items/passive_items.cpp b/src/items/passive_items.cpp[m
+[1mindex 5f667a6..e593b4c 100644[m
+[1m--- a/src/items/passive_items.cpp[m
+[1m+++ b/src/items/passive_items.cpp[m
+[36m@@ -166,26 +166,43 @@[m [mnamespace passive_items[m
+         return collected;[m
+     }[m
+ [m
+[31m-    void DrawMeals(const MealDropSystem& system)[m
+[32m+[m[32mvoid DrawMeals(const MealDropSystem& system)[m
+[32m+[m[32m{[m
+[32m+[m[32m    // 학식 이미지는 처음 한 번만 로드[m
+[32m+[m[32m    static Texture2D mealTexture = LoadTexture("assets/items/meal.png");[m
+[32m+[m
+[32m+[m[32m    // 이미지 크기 설정: 높이 = 학식 반지름 * 이 값[m
+[32m+[m[32m    const float mealDrawScale = 5.5f;[m
+[32m+[m
+[32m+[m[32m    const float drawHeight = MEAL_RADIUS * mealDrawScale;[m
+[32m+[m[32m    const float drawWidth = drawHeight *[m
+[32m+[m[32m        ((float)mealTexture.width / (float)mealTexture.height);[m
+[32m+[m
+[32m+[m[32m    for (const MealDrop& drop : system.drops)[m
+     {[m
+[31m-        // 학식은 초록색 원으로 임시 표시[m
+[31m-        for (const MealDrop& drop : system.drops)[m
+[32m+[m[32m        if (!drop.active)[m
+         {[m
+[31m-            if (!drop.active)[m
+[31m-            {[m
+[31m-                continue;[m
+[31m-            }[m
+[31m-[m
+[31m-            DrawCircleV(drop.position, MEAL_RADIUS, GREEN);[m
+[31m-            DrawText([m
+[31m-                "+20",[m
+[31m-                static_cast<int>(drop.position.x) - 15,[m
+[31m-                static_cast<int>(drop.position.y) - 30,[m
+[31m-                18,[m
+[31m-                GREEN[m
+[31m-            );[m
+[32m+[m[32m            continue;[m
+         }[m
+[32m+[m
+[32m+[m[32m        DrawTexturePro([m
+[32m+[m[32m            mealTexture,[m
+[32m+[m[32m            { 0.0f, 0.0f, (float)mealTexture.width, (float)mealTexture.height },[m
+[32m+[m[32m            { drop.position.x, drop.position.y, drawWidth, drawHeight },[m
+[32m+[m[32m            { drawWidth / 2.0f, drawHeight / 2.0f },[m
+[32m+[m[32m            0.0f,[m
+[32m+[m[32m            WHITE[m
+[32m+[m[32m        );[m
+[32m+[m
+[32m+[m[32m        DrawText([m
+[32m+[m[32m            "+20",[m
+[32m+[m[32m            static_cast<int>(drop.position.x) - 15,[m
+[32m+[m[32m            static_cast<int>(drop.position.y) - static_cast<int>(drawHeight / 2.0f) - 20,[m
+[32m+[m[32m            18,[m
+[32m+[m[32m            GREEN[m
+[32m+[m[32m        );[m
+     }[m
+[32m+[m[32m}[m
+ [m
+     int GetAvailableItems(const Inventory& inventory, ItemType out[3])[m
+     {[m
+[1mdiff --git a/src/monsters/monster.cpp b/src/monsters/monster.cpp[m
+[1mindex 9bbfd76..b18c31f 100644[m
+[1m--- a/src/monsters/monster.cpp[m
+[1m+++ b/src/monsters/monster.cpp[m
+[36m@@ -2,6 +2,28 @@[m
+ #include <math.h>[m
+ #include <float.h>[m
+ [m
+[32m+[m[32m// 몬스터 이미지 크기 설정[m
+[32m+[m[32m// 이미지 높이 = 충돌 반지름 * 2 * 배율 (충돌 범위는 그대로, 보이는 크기만 변경)[m
+[32m+[m[32mstatic const float SLEEPY_DRAW_SCALE = 2.2f;[m
+[32m+[m[32mstatic const float POP_QUIZ_DRAW_SCALE = 2.2f;[m
+[32m+[m[32mstatic const float TEAM_PROJECT_DRAW_SCALE = 2.2f;[m
+[32m+[m[32mstatic const float BOSS_DRAW_SCALE = 2.2f;[m
+[32m+[m
+[32m+[m[32m// 이미지를 중심 기준으로 비율 유지하여 출력[m
+[32m+[m[32mstatic void DrawMonsterSprite(const Texture2D& texture, Vector2 position, float collisionRadius, float drawScale) {[m
+[32m+[m[32m    const float drawHeight = collisionRadius * 2.0f * drawScale;[m
+[32m+[m[32m    const float drawWidth = drawHeight * ((float)texture.width / (float)texture.height);[m
+[32m+[m
+[32m+[m[32m    DrawTexturePro([m
+[32m+[m[32m        texture,[m
+[32m+[m[32m        { 0.0f, 0.0f, (float)texture.width, (float)texture.height },[m
+[32m+[m[32m        { position.x, position.y, drawWidth, drawHeight },[m
+[32m+[m[32m        { drawWidth / 2.0f, drawHeight / 2.0f },[m
+[32m+[m[32m        0.0f,[m
+[32m+[m[32m        WHITE[m
+[32m+[m[32m    );[m
+[32m+[m[32m}[m
+[32m+[m
+ // 화면 밖 4방향 무작위 스폰 좌표 생성[m
+ static Vector2 GetRandomSpawnPosition(void) {[m
+     int screenWidth = GetScreenWidth();[m
+[36m@@ -9,6 +31,7 @@[m [mstatic Vector2 GetRandomSpawnPosition(void) {[m
+     int side = GetRandomValue(0, 3);[m
+     Vector2 pos = { 0.0f, 0.0f };[m
+ [m
+[32m+[m
+     switch (side) {[m
+         case 0: // 상단[m
+             pos.x = (float)GetRandomValue(0, screenWidth);[m
+[36m@@ -30,6 +53,7 @@[m [mstatic Vector2 GetRandomSpawnPosition(void) {[m
+     return pos;[m
+ }[m
+ [m
+[32m+[m
+ static int FindInactiveMonsterSlot(const Monster monsters[]) {[m
+     for (int i = 0; i < MAX_MONSTERS; i++) {[m
+         if (!monsters[i].active) return i;[m
+[36m@@ -37,20 +61,24 @@[m [mstatic int FindInactiveMonsterSlot(const Monster monsters[]) {[m
+     return -1;[m
+ }[m
+ [m
+[32m+[m
+ void InitMonsters(Monster monsters[]) {[m
+     for (int i = 0; i < MAX_MONSTERS; i++) {[m
+         monsters[i].active = false;[m
+     }[m
+ }[m
+ [m
+[32m+[m
+ // 졸음이[m
+ void SpawnSleepy(Monster monsters[], int currentStage) {[m
+     int idx = FindInactiveMonsterSlot(monsters);[m
+     if (idx == -1) return;[m
+ [m
+[32m+[m
+     float bonusHp = (currentStage > 1) ? (float)((currentStage - 1) * STAGE_HP_INCREMENT) : 0.0f;[m
+     float bonusSpeed = (currentStage > 1) ? (float)(currentStage - 1) * STAGE_SPEED_INCREMENT : 0.0f;[m
+ [m
+[32m+[m
+     monsters[idx].active = true;[m
+     monsters[idx].type = MONSTER_SLEEPY;[m
+     monsters[idx].position = GetRandomSpawnPosition();[m
+[36m@@ -63,14 +91,17 @@[m [mvoid SpawnSleepy(Monster monsters[], int currentStage) {[m
+     monsters[idx].attackCooldown = 0.0f;[m
+ }[m
+ [m
+[32m+[m
+ // 쪽지시험[m
+ void SpawnPopQuiz(Monster monsters[], int currentStage) {[m
+     int idx = FindInactiveMonsterSlot(monsters);[m
+     if (idx == -1) return;[m
+ [m
+[32m+[m
+     float bonusHp = (currentStage > 1) ? (float)((currentStage - 1) * STAGE_HP_INCREMENT) : 0.0f;[m
+     float bonusSpeed = (currentStage > 1) ? (float)(currentStage - 1) * STAGE_SPEED_INCREMENT : 0.0f;[m
+ [m
+[32m+[m
+     monsters[idx].active = true;[m
+     monsters[idx].type = MONSTER_POP_QUIZ;[m
+     monsters[idx].position = GetRandomSpawnPosition();[m
+[36m@@ -83,14 +114,17 @@[m [mvoid SpawnPopQuiz(Monster monsters[], int currentStage) {[m
+     monsters[idx].attackCooldown = 0.0f;[m
+ }[m
+ [m
+[32m+[m
+ // 팀프로젝트[m
+ void SpawnTeamProject(Monster monsters[], int currentStage) {[m
+     int idx = FindInactiveMonsterSlot(monsters);[m
+     if (idx == -1) return;[m
+ [m
+[32m+[m
+     float bonusHp = (currentStage > 1) ? (float)((currentStage - 1) * STAGE_HP_INCREMENT) : 0.0f;[m
+     float bonusSpeed = (currentStage > 1) ? (float)(currentStage - 1) * STAGE_SPEED_INCREMENT : 0.0f;[m
+ [m
+[32m+[m
+     monsters[idx].active = true;[m
+     monsters[idx].type = MONSTER_TEAM_PROJECT;[m
+     monsters[idx].position = GetRandomSpawnPosition();[m
+[36m@@ -103,6 +137,7 @@[m [mvoid SpawnTeamProject(Monster monsters[], int currentStage) {[m
+     monsters[idx].attackCooldown = 0.0f;[m
+ }[m
+ [m
+[32m+[m
+ void SpawnRandomMonster(Monster monsters[], int currentStage) {[m
+     int roll = GetRandomValue(1, 100);[m
+     if (roll <= 50) {[m
+[36m@@ -114,18 +149,22 @@[m [mvoid SpawnRandomMonster(Monster monsters[], int currentStage) {[m
+     }[m
+ }[m
+ [m
+[32m+[m
+ void UpdateMonsters(Monster monsters[], Vector2 targetPos, float deltaTime) {[m
+     for (int i = 0; i < MAX_MONSTERS; i++) {[m
+         if (!monsters[i].active) continue;[m
+ [m
+[32m+[m
+         if (monsters[i].attackCooldown > 0.0f) {[m
+             monsters[i].attackCooldown -= deltaTime;[m
+         }[m
+ [m
+[32m+[m
+         float dx = targetPos.x - monsters[i].position.x;[m
+         float dy = targetPos.y - monsters[i].position.y;[m
+         float dist = sqrtf(dx * dx + dy * dy);[m
+ [m
+[32m+[m
+         if (dist > 0.001f) {[m
+             monsters[i].position.x += (dx / dist) * monsters[i].speed * deltaTime;[m
+             monsters[i].position.y += (dy / dist) * monsters[i].speed * deltaTime;[m
+[36m@@ -133,30 +172,43 @@[m [mvoid UpdateMonsters(Monster monsters[], Vector2 targetPos, float deltaTime) {[m
+     }[m
+ }[m
+ [m
+[32m+[m
+ void DrawMonsters(const Monster monsters[]) {[m
+[32m+[m[32m    // 몬스터 이미지는 처음 한 번만 로드[m
+[32m+[m[32m    static Texture2D sleepyTexture = LoadTexture("assets/monsters/sleepy.png");[m
+[32m+[m[32m    static Texture2D popQuizTexture = LoadTexture("assets/monsters/pop_quiz.png");[m
+[32m+[m[32m    static Texture2D teamProjectTexture = LoadTexture("assets/monsters/team_project.png");[m
+[32m+[m
+     for (int i = 0; i < MAX_MONSTERS; i++) {[m
+         if (!monsters[i].active) continue;[m
+ [m
+[31m-        Color color = GRAY;[m
+[31m-        if (monsters[i].type == MONSTER_SLEEPY) color = SKYBLUE;[m
+[31m-        else if (monsters[i].type == MONSTER_POP_QUIZ) color = ORANGE;[m
+[31m-        else if (monsters[i].type == MONSTER_TEAM_PROJECT) color = PURPLE;[m
+[31m-[m
+[31m-        DrawCircleV(monsters[i].position, monsters[i].collisionRadius, color);[m
+[32m+[m[32m        if (monsters[i].type == MONSTER_SLEEPY) {[m
+[32m+[m[32m            DrawMonsterSprite(sleepyTexture, monsters[i].position, monsters[i].collisionRadius, SLEEPY_DRAW_SCALE);[m
+[32m+[m[32m        } else if (monsters[i].type == MONSTER_POP_QUIZ) {[m
+[32m+[m[32m            DrawMonsterSprite(popQuizTexture, monsters[i].position, monsters[i].collisionRadius, POP_QUIZ_DRAW_SCALE);[m
+[32m+[m[32m        } else if (monsters[i].type == MONSTER_TEAM_PROJECT) {[m
+[32m+[m[32m            DrawMonsterSprite(teamProjectTexture, monsters[i].position, monsters[i].collisionRadius, TEAM_PROJECT_DRAW_SCALE);[m
+[32m+[m[32m        } else {[m
+[32m+[m[32m            DrawCircleV(monsters[i].position, monsters[i].collisionRadius, GRAY);[m
+[32m+[m[32m        }[m
+     }[m
+ }[m
+ [m
+[32m+[m
+ MonsterHitResult DamageMonster(Monster* monster, float damage) {[m
+     MonsterHitResult result = { false, false, 0, { 0.0f, 0.0f }, false, MONSTER_SLEEPY, BOSS_MIDTERM };[m
+     if (monster == NULL || !monster->active) return result;[m
+ [m
+[32m+[m
+     result.hit = true;[m
+     result.position = monster->position;[m
+     result.isBoss = false;[m
+     result.monsterType = monster->type; // 2) 피격된 일반 몬스터 종류 저장 (추가)[m
+ [m
+[32m+[m
+     monster->hp -= damage;[m
+ [m
+[32m+[m
+     if (monster->hp <= 0.0f) {[m
+         monster->hp = 0.0f;[m
+         monster->active = false;[m
+[36m@@ -164,11 +216,14 @@[m [mMonsterHitResult DamageMonster(Monster* monster, float damage) {[m
+         result.expReward = monster->expReward;[m
+     }[m
+ [m
+[32m+[m
+     return result;[m
+ }[m
+ [m
+[32m+[m
+ // 보스 구현[m
+ [m
+[32m+[m
+ void InitBoss(Boss* boss) {[m
+     if (boss == NULL) return;[m
+     boss->active = false;[m
+[36m@@ -177,6 +232,7 @@[m [mvoid InitBoss(Boss* boss) {[m
+ void SpawnMidtermBoss(Boss* boss) {[m
+    if (boss == NULL || boss->active) return; [m
+ [m
+[32m+[m
+     boss->active = true;[m
+     boss->type = BOSS_MIDTERM;[m
+     boss->position = GetRandomSpawnPosition();[m
+[36m@@ -192,6 +248,7 @@[m [mvoid SpawnMidtermBoss(Boss* boss) {[m
+ void SpawnFinalBoss(Boss* boss) {[m
+     if (boss == NULL || boss->active) return;[m
+ [m
+[32m+[m
+     boss->active = true;[m
+     boss->type = BOSS_FINAL;[m
+     boss->position = GetRandomSpawnPosition();[m
+[36m@@ -204,53 +261,70 @@[m [mvoid SpawnFinalBoss(Boss* boss) {[m
+     boss->attackCooldown = 0.0f;[m
+ }[m
+ [m
+[32m+[m
+ void UpdateBoss(Boss* boss, Vector2 targetPos, float deltaTime) {[m
+     if (boss == NULL || !boss->active) return;[m
+ [m
+[32m+[m
+     if (boss->attackCooldown > 0.0f) {[m
+         boss->attackCooldown -= deltaTime;[m
+     }[m
+ [m
+[32m+[m
+     float dx = targetPos.x - boss->position.x;[m
+     float dy = targetPos.y - boss->position.y;[m
+     float dist = sqrtf(dx * dx + dy * dy);[m
+ [m
+[32m+[m
+     if (dist > 0.001f) {[m
+         boss->position.x += (dx / dist) * boss->speed * deltaTime;[m
+         boss->position.y += (dy / dist) * boss->speed * deltaTime;[m
+     }[m
+ }[m
+ [m
+[32m+[m
+ void DrawBoss(const Boss* boss) {[m
+     if (boss == NULL || !boss->active) return;[m
+ [m
+[31m-    Color bodyColor = (boss->type == BOSS_MIDTERM) ? MAROON : DARKPURPLE;[m
+[31m-    DrawCircleV(boss->position, boss->collisionRadius, bodyColor);[m
+[31m-    DrawCircleLines((int)boss->position.x, (int)boss->position.y, boss->collisionRadius + 3.0f, GOLD);[m
+[32m+[m[32m    // 보스 이미지는 처음 한 번만 로드[m
+[32m+[m[32m    static Texture2D midtermBossTexture = LoadTexture("assets/monsters/midterm_boss.png");[m
+[32m+[m[32m    static Texture2D finalBossTexture = LoadTexture("assets/monsters/final_boss.png");[m
+[32m+[m
+[32m+[m[32m    const Texture2D& bossTexture =[m
+[32m+[m[32m        (boss->type == BOSS_MIDTERM) ? midtermBossTexture : finalBossTexture;[m
+[32m+[m
+[32m+[m[32m    DrawMonsterSprite(bossTexture, boss->position, boss->collisionRadius, BOSS_DRAW_SCALE);[m
+ }[m
+ [m
+[32m+[m
+ // 화면 상단 중앙 보스 HP 바 렌더링[m
+ void DrawBossHpBar(const Boss* boss, int screenWidth) {[m
+     if (boss == NULL || !boss->active) return;[m
+ [m
+[32m+[m
+     int barWidth = 460;[m
+     int barHeight = 22;[m
+     int barX = (screenWidth - barWidth) / 2;[m
+     int barY = 95; // 상단 HUD 아래 여백[m
+ [m
+[32m+[m
+     float ratio = (boss->maxHp > 0.0f) ? (boss->hp / boss->maxHp) : 0.0f;[m
+     if (ratio < 0.0f) ratio = 0.0f;[m
+ [m
+[32m+[m
+     const char* title = (boss->type == BOSS_MIDTERM) ? "BOSS: MIDTERM EXAM" : "BOSS: FINAL EXAM";[m
+ [m
+[32m+[m
+     DrawText(title, barX, barY - 22, 18, RED);[m
+     DrawRectangle(barX, barY, barWidth, barHeight, DARKGRAY);[m
+     DrawRectangle(barX, barY, (int)(barWidth * ratio), barHeight, RED);[m
+     DrawRectangleLines(barX, barY, barWidth, barHeight, WHITE);[m
+ [m
+[32m+[m
+     DrawText(TextFormat("%.0f / %.0f", boss->hp, boss->maxHp), barX + barWidth / 2 - 45, barY + 3, 16, WHITE);[m
+ }[m
+ [m
+[32m+[m
+ MonsterHitResult DamageBoss(Boss* boss, float damage) {[m
+     MonsterHitResult result = { false, false, 0, { 0.0f, 0.0f }, true, MONSTER_SLEEPY, BOSS_MIDTERM };[m
+     if (boss == NULL || !boss->active) return result;[m
+[36m@@ -260,6 +334,7 @@[m [mMonsterHitResult DamageBoss(Boss* boss, float damage) {[m
+     result.isBoss = true;[m
+     result.bossType = boss->type;[m
+ [m
+[32m+[m
+     boss->hp -= damage;[m
+     if (boss->hp <= 0.0f) {[m
+         boss->hp = 0.0f;[m
+[36m@@ -268,26 +343,33 @@[m [mMonsterHitResult DamageBoss(Boss* boss, float damage) {[m
+         result.expReward = boss->expReward;[m
+     }[m
+ [m
+[32m+[m
+     return result;[m
+ }[m
+ [m
+[32m+[m
+ // 최단 거리 몬스터 탐색[m
+ [m
+[32m+[m
+ bool FindNearestMonsterPosition(const Monster monsters[], const Boss* boss, Vector2 origin, Vector2* outTargetPos) {[m
+     if (outTargetPos == NULL) return false;[m
+ [m
+[32m+[m
+     float minDistSq = FLT_MAX;[m
+     bool found = false;[m
+ [m
+[32m+[m
+     // 일반 몬스터 25마리 탐색[m
+     if (monsters != NULL) {[m
+         for (int i = 0; i < MAX_MONSTERS; i++) {[m
+             if (!monsters[i].active) continue;[m
+ [m
+[32m+[m
+             float dx = monsters[i].position.x - origin.x;[m
+             float dy = monsters[i].position.y - origin.y;[m
+             float distSq = dx * dx + dy * dy;[m
+ [m
+[32m+[m
+             if (distSq < minDistSq) {[m
+                 minDistSq = distSq;[m
+                 *outTargetPos = monsters[i].position;[m
+[36m@@ -296,12 +378,14 @@[m [mbool FindNearestMonsterPosition(const Monster monsters[], const Boss* boss, Vect[m
+         }[m
+     }[m
+ [m
+[32m+[m
+     // 보스도 활성화되어 있으면 거리 비교에 포함[m
+     if (boss != NULL && boss->active) {[m
+         float dx = boss->position.x - origin.x;[m
+         float dy = boss->position.y - origin.y;[m
+         float distSq = dx * dx + dy * dy;[m
+ [m
+[32m+[m
+         if (distSq < minDistSq) {[m
+             minDistSq = distSq;[m
+             *outTargetPos = boss->position;[m
+[36m@@ -309,5 +393,6 @@[m [mbool FindNearestMonsterPosition(const Monster monsters[], const Boss* boss, Vect[m
+         }[m
+     }[m
+ [m
+[32m+[m
+     return found;[m
+ }[m
+\ No newline at end of file[m
+[1mdiff --git a/src/player/player.cpp b/src/player/player.cpp[m
+[1mindex bae9502..3408955 100644[m
+[1m--- a/src/player/player.cpp[m
+[1m+++ b/src/player/player.cpp[m
+[36m@@ -82,10 +82,18 @@[m [mvoid UpdatePlayer([m
+ // 플레이어 그리기[m
+ void DrawPlayer(const Player& player)[m
+ {[m
+[31m-    DrawCircleV([m
+[31m-        player.position,[m
+[31m-        player.radius,[m
+[31m-        BLUE[m
+[32m+[m[32m    // 첫 호출 때 한 번만 로드[m
+[32m+[m[32m    static Texture2D texture = LoadTexture("assets/player/student.png");[m
+[32m+[m
+[32m+[m[32m    const float size = player.radius * 5.0f;[m
+[32m+[m
+[32m+[m[32m    DrawTexturePro([m
+[32m+[m[32m        texture,[m
+[32m+[m[32m        { 0.0f, 0.0f, (float)texture.width, (float)texture.height },[m
+[32m+[m[32m        { player.position.x, player.position.y, size, size },[m
+[32m+[m[32m        { size / 2.0f, size / 2.0f },[m
+[32m+[m[32m        0.0f,[m
+[32m+[m[32m        WHITE[m
+     );[m
+ }[m
+ [m
+[1mdiff --git a/src/screens/ui_screen.cpp b/src/screens/ui_screen.cpp[m
+[1mindex f01a017..6b393a5 100644[m
+[1m--- a/src/screens/ui_screen.cpp[m
+[1m+++ b/src/screens/ui_screen.cpp[m
+[36m@@ -1,4 +1,3 @@[m
+[31m-[m
+ #include "screens/ui_screen.h"[m
+ #include "core/core.h"[m
+ [m
+[36m@@ -309,8 +308,45 @@[m [mvoid DrawGameScreen([m
+     int currentStage[m
+ )[m
+ {[m
+[32m+[m[32m    // 맵 배경 이미지는 처음 한 번만 로드[m
+[32m+[m[32m    static Texture2D mapTexture =[m
+[32m+[m[32m        LoadTexture("assets/background/campus_background.png");[m
+[32m+[m
+     ClearBackground(DARKGRAY);[m
+ [m
+[32m+[m[32m    // 비율을 유지한 채 화면을 가득 채우도록 가운데 기준으로 자르기[m
+[32m+[m[32m    const float texRatio = (float)mapTexture.width / (float)mapTexture.height;[m
+[32m+[m[32m    const float winRatio = (float)GetScreenWidth() / (float)GetScreenHeight();[m
+[32m+[m
+[32m+[m[32m    Rectangle mapSource = {[m
+[32m+[m[32m        0.0f,[m
+[32m+[m[32m        0.0f,[m
+[32m+[m[32m        (float)mapTexture.width,[m
+[32m+[m[32m        (float)mapTexture.height[m
+[32m+[m[32m    };[m
+[32m+[m
+[32m+[m[32m    if (texRatio > winRatio)[m
+[32m+[m[32m    {[m
+[32m+[m[32m        // 이미지가 더 넓음: 좌우를 잘라냄[m
+[32m+[m[32m        mapSource.width = mapTexture.height * winRatio;[m
+[32m+[m[32m        mapSource.x = (mapTexture.width - mapSource.width) / 2.0f;[m
+[32m+[m[32m    }[m
+[32m+[m[32m    else[m
+[32m+[m[32m    {[m
+[32m+[m[32m        // 이미지가 더 높음: 위아래를 잘라냄[m
+[32m+[m[32m        mapSource.height = mapTexture.width / winRatio;[m
+[32m+[m[32m        mapSource.y = (mapTexture.height - mapSource.height) / 2.0f;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    DrawTexturePro([m
+[32m+[m[32m        mapTexture,[m
+[32m+[m[32m        mapSource,[m
+[32m+[m[32m        { 0.0f, 0.0f, (float)GetScreenWidth(), (float)GetScreenHeight() },[m
+[32m+[m[32m        { 0.0f, 0.0f },[m
+[32m+[m[32m        0.0f,[m
+[32m+[m[32m        WHITE[m
+[32m+[m[32m    );[m
+[32m+[m
+     // 현재 경험치 범위 제한[m
+     int displayedExp = playerExp;[m
+ [m
+[36m@@ -472,4 +508,4 @@[m [mvoid DrawResultScreen([m
+     {[m
+         *backToMain = true;[m
+     }[m
+[31m-}[m
+[32m+[m[32m}[m
+\ No newline at end of file[m

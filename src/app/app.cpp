@@ -1,4 +1,3 @@
-
 #include "app/app.h"
 
 #include "screens/ui_screen.h"
@@ -15,6 +14,10 @@ static constexpr float PEN_ATTACK_INTERVAL = 1.0f;
 static constexpr float PEN_BASE_DAMAGE = 50.0f;
 static constexpr float PEN_PROJECTILE_SPEED = 450.0f;
 static constexpr float PEN_PROJECTILE_RADIUS = 6.0f;
+
+// 펜 이미지 설정
+static constexpr float PEN_SPRITE_OFFSET =-135.0f;
+static constexpr float PEN_DRAW_SCALE = 10.0f;
 
 // 활성화된 일반 몬스터 수 계산
 static int CountActiveMonsters(const Monster monsters[])
@@ -600,6 +603,9 @@ void UpdateApp(
 // 게임 오브젝트 출력
 static void DrawGameObjects(const App& app)
 {
+    // 펜 이미지는 처음 한 번만 로드
+    static Texture2D penTexture = LoadTexture("assets/items/pen.png");
+
     // 학식 출력
     passive_items::DrawMeals(app.meals);
 
@@ -610,19 +616,29 @@ static void DrawGameObjects(const App& app)
     DrawBoss(&app.boss);
     DrawBossHpBar(&app.boss, app.screenWidth);
 
-    // 투사체 출력
+    // 투사체 출력 (펜 이미지, 이동 방향으로 회전)
     for (int i = 0; i < MAX_PROJECTILES; ++i)
     {
         const AppProjectile& projectile = app.projectiles[i];
 
-        if (projectile.active)
-        {
-            DrawCircleV(
-                projectile.position,
-                projectile.radius,
-                YELLOW
-            );
-        }
+        if (!projectile.active)
+            continue;
+
+        const float angle =
+            std::atan2(projectile.velocity.y, projectile.velocity.x) * RAD2DEG;
+
+        const float penHeight = projectile.radius * PEN_DRAW_SCALE;
+        const float penWidth = penHeight *
+            ((float)penTexture.width / (float)penTexture.height);
+
+        DrawTexturePro(
+            penTexture,
+            { 0.0f, 0.0f, (float)penTexture.width, (float)penTexture.height },
+            { projectile.position.x, projectile.position.y, penWidth, penHeight },
+            { penWidth / 2.0f, penHeight / 2.0f },
+            angle + PEN_SPRITE_OFFSET,
+            WHITE
+        );
     }
 
     // 플레이어 출력

@@ -166,26 +166,43 @@ namespace passive_items
         return collected;
     }
 
-    void DrawMeals(const MealDropSystem& system)
-    {
-        // 학식은 초록색 원으로 임시 표시
-        for (const MealDrop& drop : system.drops)
-        {
-            if (!drop.active)
-            {
-                continue;
-            }
+void DrawMeals(const MealDropSystem& system)
+{
+    // 학식 이미지는 처음 한 번만 로드
+    static Texture2D mealTexture = LoadTexture("assets/items/meal.png");
 
-            DrawCircleV(drop.position, MEAL_RADIUS, GREEN);
-            DrawText(
-                "+20",
-                static_cast<int>(drop.position.x) - 15,
-                static_cast<int>(drop.position.y) - 30,
-                18,
-                GREEN
-            );
+    // 이미지 크기 설정: 높이 = 학식 반지름 * 이 값
+    const float mealDrawScale = 5.5f;
+
+    const float drawHeight = MEAL_RADIUS * mealDrawScale;
+    const float drawWidth = drawHeight *
+        ((float)mealTexture.width / (float)mealTexture.height);
+
+    for (const MealDrop& drop : system.drops)
+    {
+        if (!drop.active)
+        {
+            continue;
         }
+
+        DrawTexturePro(
+            mealTexture,
+            { 0.0f, 0.0f, (float)mealTexture.width, (float)mealTexture.height },
+            { drop.position.x, drop.position.y, drawWidth, drawHeight },
+            { drawWidth / 2.0f, drawHeight / 2.0f },
+            0.0f,
+            WHITE
+        );
+
+        DrawText(
+            "+20",
+            static_cast<int>(drop.position.x) - 15,
+            static_cast<int>(drop.position.y) - static_cast<int>(drawHeight / 2.0f) - 20,
+            18,
+            GREEN
+        );
     }
+}
 
     int GetAvailableItems(const Inventory& inventory, ItemType out[3])
     {

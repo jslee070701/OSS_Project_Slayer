@@ -82,10 +82,18 @@ void UpdatePlayer(
 // 플레이어 그리기
 void DrawPlayer(const Player& player)
 {
-    DrawCircleV(
-        player.position,
-        player.radius,
-        BLUE
+    // 첫 호출 때 한 번만 로드
+    static Texture2D texture = LoadTexture("assets/player/student.png");
+
+    const float size = player.radius * 5.0f;
+
+    DrawTexturePro(
+        texture,
+        { 0.0f, 0.0f, (float)texture.width, (float)texture.height },
+        { player.position.x, player.position.y, size, size },
+        { size / 2.0f, size / 2.0f },
+        0.0f,
+        WHITE
     );
 }
 
